@@ -1,5 +1,5 @@
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -20,7 +20,7 @@ class ReviewRecord:
 
 
 @contextmanager
-def _get_connection() -> Iterator[sqlite3.Connection]:
+def _get_connection() -> Generator[sqlite3.Connection]:
     config.ensure_data_dirs()
     conn = sqlite3.connect(str(config.SQLITE_DB_PATH))
     conn.row_factory = sqlite3.Row
