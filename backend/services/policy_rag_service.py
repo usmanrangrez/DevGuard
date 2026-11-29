@@ -1,5 +1,7 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
@@ -9,6 +11,7 @@ from pypdf import PdfReader
 
 from backend.core import config
 
+RetrievalStrategy = Literal["similarity", "threshold", "mmr"]
 
 class PolicyRagError(RuntimeError):
     """Raised when policy PDF indexing or retrieval fails."""
@@ -70,14 +73,34 @@ def index_policy_pdf(policy_id:str,pdf_path:Path)->int:
     vector_store.dump(str(index_path))
     return len(chunks)
 
-def search_policy(policy_id: str, query: str, k: int = 4)->list[PolicyHit]:
+def search_policy(
+    policy_id: str,
+    query: str,
+    k: int = 4,
+    strategy: RetrievalStrategy | None = None,
+    metadata_filter: Callable[[Document], bool] | None = None,
+) -> list[PolicyHit]:
+
+
     safe_id = validate_policy_id(policy_id)
     index_path = config.INDEXES_DIR / f"{safe_id}.json"
     if not index_path.exists():
         raise PolicyRagError(f"Policy index not found: {safe_id}")
 
+    chosen = strategy or config.RETRIEVAL_STRATEGY
     vector_store = InMemoryVectorStore.load(str(index_path), get_embeddings())
-    docs = vector_store.similarity_search(query, k=k)
+
+    if chosen == "similarity":
+        docs = vector_store.similarity_search(query, k=k, filter=metadata_filter)
+    elif chosen == "threshold":
+        scored = vector_store.similarity_search_with_score(query, k=k, filter=metadata_filter)
+        docs = [doc for doc, score in scored if score >= config.RETRIEVAL_MIN_SCORE]
+    elif chosen == "mmr":
+        docs = vector_store.max_marginal_relevance_search(
+            query, k=k, fetch_k=max(k * 3, 10), lambda_mult=0.5, filter=metadata_filter
+        )
+    else:
+        raise ValueError(f"Unknown retrieval strategy: {chosen}")
 
     hits: list[PolicyHit] = []
 
@@ -85,5 +108,4 @@ def search_policy(policy_id: str, query: str, k: int = 4)->list[PolicyHit]:
         source = str(doc.metadata.get("source", "policy.pdf"))
         page = doc.metadata.get("page", "?")
         hits.append(PolicyHit(citation=f"{source} · Page {page}", text=doc.page_content))
-
     return hits
