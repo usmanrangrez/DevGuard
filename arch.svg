@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1398.2641666666668 738.9" width="1398.2641666666668" height="738.9" style="--bg:#18181B;--fg:#F4F4F5;--line:#71717A;--muted:#A1A1AA;--surface:#27272A;--border:#3F3F46;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="UI" data-to="MAIN" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="693.39875,76.9 693.39875,124.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="MAIN" data-to="ROUTES" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="693.39875,161.8 693.39875,209.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="ROUTES" data-to="RAG" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="POST /api/policies/upload" points="616.036,246.70000000000002 616.036,440.5 136.4813333333334,440.5 136.48133333333328,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="RAG" data-to="JSON" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="184.72199999999998,602 184.72199999999998,650" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="ROUTES" data-to="STORE" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="GET /api/reviews" points="693.39875,246.70000000000002 693.39875,343.6 719.4359999999999,343.6 719.4359999999999,565.1 730.3673333333332,565.1 730.3673333333332,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="STORE" data-to="DB" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="772.1859999999999,602 772.1859999999999,650 959.3141666666666,650 959.3141666666666,650" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="ROUTES" data-to="GRAPH" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="POST /api/reviews/start &amp; /resume" points="770.7614999999998,246.70000000000002 770.7614999999998,258.70000000000005 1082.2681666666665,258.70000000000005 1082.2681666666667,339" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="GRAPH" data-to="NODES" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="1024.7649999999999,375.9 1024.7649999999999,411.9 918.4016666666666,411.9 918.4016666666666,423.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="NODES" data-to="GH" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="1. fetch_pr_diff" points="869.5435,460.79999999999995 869.5435,484.80000000000007 488.08699999999993,484.80000000000007 488.08699999999993,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="GH" data-to="GHAPI" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="488.08699999999993,602 488.0869999999999,650" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="NODES" data-to="GROQ" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="2a. security_audit (parallel)" points="967.2598333333333,460.79999999999995 967.2598333333333,496.80000000000007 1040.6471666666666,496.80000000000007 1040.6471666666666,565.1 1082.953,565.1 1082.953,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="NODES" data-to="RAG" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="2b. policy_rag_audit (parallel)" points="820.6853333333333,460.79999999999995 820.6853333333333,472.80000000000007 232.96266666666668,472.80000000000007 232.96266666666668,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="NODES" data-to="GROQ" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="2b + 3. synthesize_review" points="1016.1179999999999,460.79999999999995 1016.1179999999999,484.80000000000007 1186.9131666666667,484.80000000000007 1186.9131666666667,565.1 1144.6073333333334,565.1 1144.6073333333334,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="NODES" data-to="STORE" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="4. publish_review (interrupt -&gt; resume)" points="918.4016666666666,460.79999999999995 918.4016666666666,496.80000000000007 866.2031666666666,496.80000000000007 866.2031666666666,565.1 814.0046666666665,565.1 814.0046666666665,565.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="GRAPH" data-to="DB" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="checkpoints" points="1139.7713333333334,375.9 1139.7713333333334,472.80000000000007 1298.3331666666668,472.80000000000007 1298.3331666666668,650 1059.0064999999997,650 1059.0064999999997,650" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="edge-label" data-from="ROUTES" data-to="RAG" data-label="POST /api/policies/upload">
+  <rect x="65.9813333333334" y="447.5" width="140.014" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="135.9883333333334" y="462.65" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">POST /api/policies/upload</text>
+</g>
+<g class="edge-label" data-from="ROUTES" data-to="STORE" data-label="GET /api/reviews">
+  <rect x="669.4359999999999" y="350.6" width="99.028" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="718.9499999999999" y="365.75" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">GET /api/reviews</text>
+</g>
+<g class="edge-label" data-from="ROUTES" data-to="GRAPH" data-label="POST /api/reviews/start &amp; /resume">
+  <rect x="992.7681666666666" y="265.70000000000005" width="178.624" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="1082.0801666666666" y="280.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">POST /api/reviews/start &amp; /resume</text>
+</g>
+<g class="edge-label" data-from="NODES" data-to="GH" data-label="1. fetch_pr_diff">
+  <rect x="446.587" y="491.80000000000007" width="82.39600000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="487.78499999999997" y="506.95000000000005" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">1. fetch_pr_diff</text>
+</g>
+<g class="edge-label" data-from="NODES" data-to="GROQ" data-label="2a. security_audit (parallel)">
+  <rect x="968.1471666666666" y="503.80000000000007" width="144.766" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="1040.5301666666667" y="518.95" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">2a. security_audit (parallel)</text>
+</g>
+<g class="edge-label" data-from="NODES" data-to="RAG" data-label="2b. policy_rag_audit (parallel)">
+  <rect x="154.46266666666668" y="479.80000000000007" width="156.64600000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="232.78566666666669" y="494.95000000000005" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">2b. policy_rag_audit (parallel)</text>
+</g>
+<g class="edge-label" data-from="NODES" data-to="GROQ" data-label="2b + 3. synthesize_review">
+  <rect x="1116.9131666666667" y="503.80000000000007" width="139.42000000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="1186.6231666666667" y="518.95" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">2b + 3. synthesize_review</text>
+</g>
+<g class="edge-label" data-from="NODES" data-to="STORE" data-label="4. publish_review (interrupt -&gt; resume)">
+  <rect x="767.7031666666666" y="503.80000000000007" width="196.44400000000002" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="865.9251666666665" y="518.95" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">4. publish_review (interrupt -&gt; resume)</text>
+</g>
+<g class="edge-label" data-from="GRAPH" data-to="DB" data-label="checkpoints">
+  <rect x="1260.3331666666668" y="612.7" width="75.86200000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="1298.2641666666668" y="627.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">checkpoints</text>
+</g>
+<g class="node" data-id="UI" data-label="React UI / curl" data-shape="rectangle">
+  <rect x="632.4097499999999" y="40" width="121.97800000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="693.39875" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">React UI / curl</text>
+</g>
+<g class="node" data-id="MAIN" data-label="backend/main.py (FastAPI startup)" data-shape="rectangle">
+  <rect x="572.01825" y="124.9" width="242.76099999999994" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="693.39875" y="143.35000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/main.py (FastAPI startup)</text>
+</g>
+<g class="node" data-id="ROUTES" data-label="backend/api/routes.py (5 HTTP &amp; SSE routes)" data-shape="rectangle">
+  <rect x="538.6732499999999" y="209.8" width="309.45099999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="693.39875" y="228.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/api/routes.py (5 HTTP &amp; SSE routes)</text>
+</g>
+<g class="node" data-id="RAG" data-label="backend/services/policy_rag_service.py" data-shape="rectangle">
+  <rect x="40" y="565.1" width="289.44399999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="184.72199999999998" y="583.5500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/services/policy_rag_service.py</text>
+</g>
+<g class="node" data-id="JSON" data-label="data/indexes/{policy_id}.json" data-shape="rectangle">
+  <rect x="79.27300000000002" y="650" width="210.89799999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="184.722" y="668.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">data/indexes/{policy_id}.json</text>
+</g>
+<g class="node" data-id="STORE" data-label="backend/services/review_store.py" data-shape="rectangle">
+  <rect x="646.7299999999999" y="565.1" width="250.91199999999995" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="772.1859999999999" y="583.5500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/services/review_store.py</text>
+</g>
+<g class="node" data-id="DB" data-label="data/devguard.db (published_reviews table)" data-shape="rectangle">
+  <rect x="859.6218333333333" y="650" width="299.07699999999994" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1009.1603333333333" y="668.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">data/devguard.db (published_reviews table)</text>
+</g>
+<g class="node" data-id="GRAPH" data-label="backend/agent/graph.py (StateGraph + SqliteSaver)" data-shape="rectangle">
+  <rect x="909.7586666666666" y="339" width="345.01899999999995" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1082.2681666666665" y="357.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/agent/graph.py (StateGraph + SqliteSaver)</text>
+</g>
+<g class="node" data-id="NODES" data-label="backend/agent/nodes.py (5 node functions)" data-shape="rectangle">
+  <rect x="771.8271666666667" y="423.9" width="293.1489999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="918.4016666666666" y="442.34999999999997" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/agent/nodes.py (5 node functions)</text>
+</g>
+<g class="node" data-id="GH" data-label="backend/services/github_service.py" data-shape="rectangle">
+  <rect x="357.44399999999996" y="565.1" width="261.28599999999994" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="488.08699999999993" y="583.5500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">backend/services/github_service.py</text>
+</g>
+<g class="node" data-id="GHAPI" data-label="GitHub REST API" data-shape="rectangle">
+  <rect x="417.4649999999999" y="650" width="141.24399999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="488.0869999999999" y="668.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">GitHub REST API</text>
+</g>
+<g class="node" data-id="GROQ" data-label="Groq LLM (gpt-oss-120b)" data-shape="rectangle">
+  <rect x="1021.2986666666666" y="565.1" width="184.96299999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="1113.7801666666664" y="583.5500000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Groq LLM (gpt-oss-120b)</text>
+</g>
+</svg>
