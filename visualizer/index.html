@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevGuard — Interactive AI PR &amp; Policy Review Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1b2336;
+      --surface-elevated: #232d44;
+      --surface-code: #0b1120;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-fg: #052e16;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --amber: #f59e0b;
+      --amber-fg: #1c1100;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --diff-add-bg: rgba(34, 197, 94, 0.12);
+      --diff-del-bg: rgba(239, 68, 68, 0.12);
+      --diff-warn-bg: rgba(239, 68, 68, 0.24);
+      --ring: #38bdf8;
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --surface-code: #0f172a;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #475569;
+      --accent: #16a34a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(22, 163, 74, 0.12);
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.11);
+      --amber: #d97706;
+      --amber-fg: #ffffff;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.11);
+      --diff-add-bg: rgba(34, 197, 94, 0.16);
+      --diff-del-bg: rgba(239, 68, 68, 0.16);
+      --diff-warn-bg: rgba(239, 68, 68, 0.28);
+      --ring: #0284c7;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 20px 56px;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    code, pre, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    button, select, textarea, a {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: var(--surface-elevated);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-run {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .btn-run:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      opacity: 0.92;
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: var(--amber-fg);
+      border-color: var(--amber);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Scenario Bar */
+    .control-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .scenario-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .strip-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .scenario-btn {
+      min-height: 40px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+
+    .scenario-btn[aria-pressed="true"] {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .playback-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* DAG Canvas Card */
+    .dag-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 18px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .dag-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--cyan);
+    }
+
+    .status-pill.paused {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+    .status-pill.paused .status-dot { background: var(--amber); }
+
+    .status-pill.done {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .status-pill.done .status-dot { background: var(--accent); }
+
+    .dag-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .dag-svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    .edge-base {
+      fill: none;
+      stroke: var(--border-strong);
+      stroke-width: 2;
+    }
+
+    .edge-active {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-width: 2.6;
+      stroke-dasharray: 7 6;
+      animation: flowDash 750ms linear infinite;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .edge-active.on { opacity: 1; }
+    .edge-active.done-edge {
+      stroke: var(--accent);
+      stroke-dasharray: none;
+      animation: none;
+      opacity: 0.85;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -26; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .edge-active { animation: none; stroke-dasharray: none; }
+      * { transition: none !important; }
+    }
+
+    .svg-node { cursor: pointer; }
+    .svg-node rect.box {
+      fill: var(--bg);
+      stroke: var(--border-strong);
+      stroke-width: 1.6;
+      rx: 10;
+      transition: stroke 160ms ease, fill 160ms ease;
+    }
+    .svg-node:hover rect.box { stroke: var(--cyan); }
+    .svg-node.active rect.box {
+      stroke: var(--cyan);
+      stroke-width: 2.4;
+      fill: var(--surface-elevated);
+    }
+    .svg-node.paused-node rect.box {
+      stroke: var(--amber);
+      stroke-width: 2.4;
+      fill: var(--surface-elevated);
+    }
+    .svg-node.completed rect.box {
+      stroke: var(--accent);
+    }
+
+    .svg-kicker { fill: var(--text-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; }
+    .svg-title { fill: var(--text); font-size: 13px; font-weight: 700; }
+    .svg-sub { fill: var(--text-muted); font-size: 11px; }
+
+    /* Accessible Stepper Bar */
+    .step-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .step-nav { grid-template-columns: 1fr 1fr; }
+    }
+
+    .step-btn {
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn[aria-current="step"] {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--text);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+
+    /* Main Split Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workbench { grid-template-columns: 1fr; }
+    }
+
+    .pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .pane-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-elevated);
+    }
+
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .subtab {
+      min-height: 34px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .pane-body {
+      padding: 16px;
+    }
+
+    /* Diff Viewer */
+    .diff-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .code-frame {
+      background: var(--surface-code);
+      color: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .diff-line {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      padding: 2px 12px 2px 0;
+      border-left: 3px solid transparent;
+    }
+
+    .diff-ln {
+      text-align: right;
+      padding-right: 12px;
+      color: #64748b;
+      user-select: none;
+    }
+
+    .diff-add { background: var(--diff-add-bg); border-left-color: #22c55e; }
+    .diff-del { background: var(--diff-del-bg); border-left-color: #ef4444; }
+    .diff-flagged {
+      background: var(--diff-warn-bg);
+      border-left-color: #f59e0b;
+    }
+
+    /* Policy PDF Viewer */
+    .pdf-page {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 12px;
+    }
+
+    .pdf-page.matched {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .pdf-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+
+    /* Findings & Draft Cards */
+    .finding-card {
+      padding: 13px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 10px;
+    }
+
+    .finding-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-high { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+    .badge-approve { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+    .badge-src { background: var(--surface-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
+
+    .cite-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hitl-box {
+      padding: 15px;
+      border-radius: 10px;
+      border: 1.5px solid var(--amber);
+      background: var(--amber-soft);
+      margin-top: 12px;
+    }
+
+    .edit-panel {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .input-ctrl {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+    }
+
+    .tech-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .tech-strip { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .tech-strip { grid-template-columns: 1fr; }
+    }
+
+    .tech-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+    .tech-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
+    .tech-card p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>DevGuard</h1>
+          <p>Stateful AI Pull Request Security &amp; Policy Review Workbench — Interactive System Demo</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn" id="theme-toggle" onclick="toggleTheme()" aria-label="Switch color theme">
+          <svg class="icon" id="theme-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span id="theme-label">Light Theme</span>
+        </button>
+        <a class="btn" href="https://github.com/usmanrangrez/DevGuard" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+            <path d="M9 18c-4.51 2-5-2-7-2" />
+          </svg>
+          <span>Source on GitHub</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- SCENARIO & PLAYBACK CONTROLS -->
+    <section class="control-strip" aria-label="Simulation controls">
+      <div class="scenario-group" role="group" aria-label="Select Pull Request scenario">
+        <span class="strip-label">PR Scenario</span>
+        <button type="button" class="scenario-btn" id="sc-buggy" aria-pressed="true" onclick="selectScenario('buggy')">
+          <span class="mono">PR #104</span>
+          <span>Auth &amp; DB Query (2 High Violations)</span>
+        </button>
+        <button type="button" class="scenario-btn" id="sc-clean" aria-pressed="false" onclick="selectScenario('clean')">
+          <span class="mono">PR #45</span>
+          <span>Health Endpoint Docs (Clean PR)</span>
+        </button>
+      </div>
+
+      <div class="playback-group">
+        <button type="button" class="btn" onclick="stepBy(-1)" id="btn-prev" aria-label="Previous step">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Back</span>
+        </button>
+        <button type="button" class="btn btn-run" onclick="toggleRun()" id="btn-play">
+          <svg class="icon" id="play-icon" aria-hidden="true" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
+          <span id="play-label">Run Live Flow</span>
+        </button>
+        <button type="button" class="btn" onclick="stepBy(1)" id="btn-next" aria-label="Next step">
+          <span>Step</span>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="btn" onclick="resetSim()" aria-label="Reset simulation">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- LANGGRAPH DAG CANVAS -->
+    <section class="dag-card" aria-label="LangGraph execution pipeline">
+      <div class="dag-header">
+        <div>
+          <span class="strip-label">LangGraph Execution Topology</span>
+          <strong id="stage-headline" style="font-size:15px;">Step 1 · Fetch &amp; Filter GitHub PR Diff</strong>
+        </div>
+        <div class="status-pill mono" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">thread_id: rev-104a · active</span>
+        </div>
+      </div>
+
+      <div class="dag-scroll">
+        <svg class="dag-svg" viewBox="0 0 1020 210" role="img" aria-label="Directed graph from fetch_pr_diff to parallel security_audit and policy_rag_audit, joining into synthesize_review, pausing at HITL publish_review, and saving to SQLite">
+          <!-- Base Edges -->
+          <path class="edge-base" d="M 185 105 C 225 105, 225 52, 265 52" />
+          <path class="edge-base" d="M 185 105 C 225 105, 225 158, 265 158" />
+          <path class="edge-base" d="M 465 52 C 505 52, 505 105, 545 105" />
+          <path class="edge-base" d="M 465 158 C 505 158, 505 105, 545 105" />
+          <path class="edge-base" d="M 715 105 L 755 105" />
+          <path class="edge-base" d="M 915 105 L 945 105" />
+
+          <!-- Animated Active Edges -->
+          <path class="edge-active" id="ed-1a" d="M 185 105 C 225 105, 225 52, 265 52" />
+          <path class="edge-active" id="ed-1b" d="M 185 105 C 225 105, 225 158, 265 158" />
+          <path class="edge-active" id="ed-2a" d="M 465 52 C 505 52, 505 105, 545 105" />
+          <path class="edge-active" id="ed-2b" d="M 465 158 C 505 158, 505 105, 545 105" />
+          <path class="edge-active" id="ed-3" d="M 715 105 L 755 105" />
+          <path class="edge-active" id="ed-4" d="M 915 105 L 945 105" />
+
+          <!-- Node 1: Fetch -->
+          <g class="svg-node" id="nd-0" onclick="jumpToStep(0)">
+            <rect class="box" x="15" y="71" width="170" height="68" />
+            <text class="svg-kicker mono" x="29" y="92">NODE 1 · HTTPX</text>
+            <text class="svg-title mono" x="29" y="111">fetch_pr_diff</text>
+            <text class="svg-sub" x="29" y="128">Strip lockfiles &amp; min.js</text>
+          </g>
+
+          <!-- Node 2a: Security -->
+          <g class="svg-node" id="nd-1a" onclick="jumpToStep(1)">
+            <rect class="box" x="265" y="18" width="200" height="68" />
+            <text class="svg-kicker mono" x="279" y="39">PARALLEL BRANCH A</text>
+            <text class="svg-title mono" x="279" y="58">security_audit</text>
+            <text class="svg-sub" x="279" y="75">Groq · JSON Schema</text>
+          </g>
+
+          <!-- Node 2b: Policy RAG -->
+          <g class="svg-node" id="nd-1b" onclick="jumpToStep(1)">
+            <rect class="box" x="265" y="124" width="200" height="68" />
+            <text class="svg-kicker mono" x="279" y="145">PARALLEL BRANCH B</text>
+            <text class="svg-title mono" x="279" y="164">policy_rag_audit</text>
+            <text class="svg-sub" x="279" y="181">Gemini Embeddings + PDF</text>
+          </g>
+
+          <!-- Reducer Label -->
+          <text class="svg-kicker mono" x="482" y="101" text-anchor="middle">operator.add</text>
+
+          <!-- Node 3: Synthesize -->
+          <g class="svg-node" id="nd-2" onclick="jumpToStep(2)">
+            <rect class="box" x="545" y="71" width="170" height="68" />
+            <text class="svg-kicker mono" x="559" y="92">AND-JOIN · PYDANTIC</text>
+            <text class="svg-title mono" x="559" y="111">synthesize_review</text>
+            <text class="svg-sub" x="559" y="128">Build ReviewDraft</text>
+          </g>
+
+          <!-- Node 4: HITL -->
+          <g class="svg-node" id="nd-3" onclick="jumpToStep(3)">
+            <rect class="box" x="755" y="71" width="160" height="68" />
+            <text class="svg-kicker mono" x="769" y="92">HITL SAFETY GATE</text>
+            <text class="svg-title mono" x="769" y="111">publish_review</text>
+            <text class="svg-sub" x="769" y="128">interrupt() pause</text>
+          </g>
+
+          <!-- Node 5: Persist -->
+          <g class="svg-node" id="nd-4" onclick="jumpToStep(4)">
+            <rect class="box" x="945" y="71" width="65" height="68" />
+            <text class="svg-kicker mono" x="955" y="95">STORE</text>
+            <text class="svg-title mono" x="955" y="115">SQLite</text>
+            <text class="svg-sub" x="955" y="130">Audit</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Accessible Keyboard Stepper -->
+      <nav class="step-nav" aria-label="Execution stages">
+        <button type="button" class="step-btn" id="st-0" onclick="jumpToStep(0)">
+          <span class="step-num mono">1</span>
+          <span>Fetch PR Diff</span>
+        </button>
+        <button type="button" class="step-btn" id="st-1" onclick="jumpToStep(1)">
+          <span class="step-num mono">2</span>
+          <span>Parallel Audits</span>
+        </button>
+        <button type="button" class="step-btn" id="st-2" onclick="jumpToStep(2)">
+          <span class="step-num mono">3</span>
+          <span>Synthesize Draft</span>
+        </button>
+        <button type="button" class="step-btn" id="st-3" onclick="jumpToStep(3)">
+          <span class="step-num mono">4</span>
+          <span>HITL Approval</span>
+        </button>
+        <button type="button" class="step-btn" id="st-4" onclick="jumpToStep(4)">
+          <span class="step-num mono">5</span>
+          <span>Published Record</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- SPLIT LIVE WORKBENCH -->
+    <section class="workbench" aria-label="Interactive inspection workbench">
+      <!-- LEFT PANE: INPUT ARTIFACTS & STATE -->
+      <div class="pane">
+        <div class="pane-head">
+          <div class="subtabs" role="tablist" aria-label="Context views">
+            <button type="button" role="tab" class="subtab" id="ltab-diff" aria-selected="true" onclick="switchLeft('diff')">GitHub PR Diff</button>
+            <button type="button" role="tab" class="subtab" id="ltab-pdf" aria-selected="false" onclick="switchLeft('pdf')">Policy PDF (RAG)</button>
+            <button type="button" role="tab" class="subtab" id="ltab-state" aria-selected="false" onclick="switchLeft('state')">DevGuardState JSON</button>
+          </div>
+          <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="left-badge">Filtered via PurePosixPath</span>
+        </div>
+
+        <div class="pane-body">
+          <div id="lview-diff"></div>
+          <div id="lview-pdf" style="display:none;"></div>
+          <div id="lview-state" style="display:none;">
+            <pre class="code-frame mono" style="padding:14px;" id="state-json"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANE: LIVE AGENT OUTPUT & HUMAN GATE -->
+      <div class="pane">
+        <div class="pane-head">
+          <strong style="font-size:14px;" id="right-title">Stage Output</strong>
+          <span class="badge badge-src mono" id="right-actor">Python + httpx</span>
+        </div>
+        <div class="pane-body" id="right-body"></div>
+      </div>
+    </section>
+
+    <!-- BOTTOM ENGINEERING HIGHLIGHTS -->
+    <section class="tech-strip" aria-label="System engineering highlights">
+      <div class="tech-card">
+        <h3>Parallel Fan-Out + Reducer</h3>
+        <p><code class="mono">security_audit</code> and <code class="mono">policy_rag_audit</code> execute concurrently and merge safely via <code class="mono">Annotated[list[Finding], operator.add]</code>.</p>
+      </div>
+      <div class="tech-card">
+        <h3>Page-Grounded Policy RAG</h3>
+        <p>Team engineering PDFs are chunked with page metadata, embedded via <code class="mono">gemini-embedding-001</code>, and cited by exact page number.</p>
+      </div>
+      <div class="tech-card">
+        <h3>Native JSON Schema Output</h3>
+        <p>Groq <code class="mono">openai/gpt-oss-120b</code> runs with <code class="mono">method="json_schema"</code> and Pydantic v2 validation to prevent malformed reviews.</p>
+      </div>
+      <div class="tech-card">
+        <h3>Stateful HITL Checkpoints</h3>
+        <p>LangGraph <code class="mono">interrupt()</code> + <code class="mono">SqliteSaver</code> freezes execution until a human approves, edits, or rejects via <code class="mono">Command(resume=...)</code>.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      buggy: {
+        id: "rev-104a",
+        prLabel: "acme/payments-api#104",
+        file: "backend/db.py",
+        skipped: ["uv.lock", "frontend/dist/app.min.js"],
+        lines: [
+          { ln: 1, type: "ctx", code: "import sqlite3" },
+          { ln: 2, type: "add", flag: true, code: '+STRIPE_LIVE_KEY = "sk-live-99481a8f2c"' },
+          { ln: 3, type: "ctx", code: "" },
+          { ln: 4, type: "add", flag: false, code: "+def get_user_by_id(cursor: sqlite3.Cursor, user_id: str):" },
+          { ln: 5, type: "add", flag: true, code: '+    query = f"SELECT id, email FROM users WHERE id = {user_id}"' },
+          { ln: 6, type: "add", flag: false, code: "+    return cursor.execute(query).fetchone()" }
+        ],
+        secFindings: [
+          {
+            source: "security",
+            severity: "HIGH",
+            file_path: "backend/db.py",
+            line_hint: "line 2",
+            title: "Hardcoded live API secret in source code",
+            explanation: "A live secret key is committed directly in backend/db.py and will leak into Git history.",
+            suggested_fix: "Load STRIPE_LIVE_KEY from environment variables via os.getenv().",
+            policy_citation: null
+          },
+          {
+            source: "security",
+            severity: "HIGH",
+            file_path: "backend/db.py",
+            line_hint: "line 5",
+            title: "SQL injection via f-string query construction",
+            explanation: "Interpolating user_id directly into SQL allows arbitrary query manipulation.",
+            suggested_fix: "Use parameterized placeholders: cursor.execute('SELECT ... WHERE id = ?', (user_id,)).",
+            policy_citation: null
+          }
+        ],
+        ragFindings: [
+          {
+            source: "policy_rag",
+            severity: "HIGH",
+            file_path: "backend/db.py",
+            line_hint: "line 2",
+            title: "Violates Secrets Management Standard",
+            explanation: "Engineering policy strictly forbids committing API keys or credentials into repository files.",
+            suggested_fix: "Move secret to .env and read through backend/core/config.py.",
+            policy_citation: "eng_policy.pdf · Page 1",
+            page: 1
+          },
+          {
+            source: "policy_rag",
+            severity: "HIGH",
+            file_path: "backend/db.py",
+            line_hint: "line 5",
+            title: "Violates Database Parameterization Policy",
+            explanation: "All SQL queries must use driver-level bound parameters rather than Python f-strings.",
+            suggested_fix: "Pass parameters as a tuple to cursor.execute(sql, (user_id,)).",
+            policy_citation: "eng_policy.pdf · Page 2",
+            page: 2
+          }
+        ],
+        draft: {
+          verdict: "REQUEST_CHANGES",
+          summary: "Identified two high-severity issues in backend/db.py: a hardcoded live secret key (Page 1 policy) and an SQL injection risk via f-string formatting (Page 2 policy). Both must be fixed before merge."
+        }
+      },
+      clean: {
+        id: "e2e-parkandcharge-45",
+        prLabel: "usmanrangrez/ParkandCharge#45",
+        file: "PROJECT_OVERVIEW.md",
+        skipped: ["package-lock.json"],
+        lines: [
+          { ln: 494, type: "ctx", code: " | Method | Path                    | Auth   | Purpose      |" },
+          { ln: 495, type: "del", flag: false, code: "-| GET    | /api/v1/booking/health  | Public | Health check |" },
+          { ln: 496, type: "add", flag: false, code: "+| GET    | /health                 | Public | Health check |" }
+        ],
+        secFindings: [],
+        ragFindings: [],
+        draft: {
+          verdict: "APPROVE",
+          summary: "No security vulnerabilities or engineering policy violations were detected in PROJECT_OVERVIEW.md. Safe to merge."
+        }
+      }
+    };
+
+    const POLICY_PAGES = [
+      {
+        page: 1,
+        title: "eng_policy.pdf · Page 1 — Secrets Management",
+        score: "0.84 cosine match",
+        body: "Policy 1: Never hardcode API keys, tokens, or passwords in source files. Always load secrets from environment variables managed outside version control."
+      },
+      {
+        page: 2,
+        title: "eng_policy.pdf · Page 2 — Database Safety",
+        score: "0.89 cosine match",
+        body: "Policy 2: Never build SQL queries using Python f-strings or string concatenation. Always use parameterized queries (?) to prevent SQL injection."
+      }
+    ];
+
+    let currentScenario = "buggy";
+    let step = 0;
+    let timer = null;
+    let leftTab = "diff";
+    let highlightedPdfPage = null;
+    let editMode = false;
+    let humanDecision = null;
+    let customDraft = null;
+
+    function selectScenario(key) {
+      stopAuto();
+      currentScenario = key;
+      step = 0;
+      humanDecision = null;
+      customDraft = null;
+      editMode = false;
+      highlightedPdfPage = null;
+      document.getElementById("sc-buggy").setAttribute("aria-pressed", String(key === "buggy"));
+      document.getElementById("sc-clean").setAttribute("aria-pressed", String(key === "clean"));
+      renderAll();
+    }
+
+    function jumpToStep(target) {
+      stopAuto();
+      if (target === 4 && !humanDecision) {
+        humanDecision = "approve";
+      }
+      step = Math.max(0, Math.min(4, target));
+      renderAll();
+    }
+
+    function stepBy(delta) {
+      stopAuto();
+      const next = step + delta;
+      if (next < 0 || next > 4) return;
+      if (next === 4 && !humanDecision) {
+        humanDecision = "approve";
+      }
+      step = next;
+      renderAll();
+    }
+
+    function resetSim() {
+      stopAuto();
+      step = 0;
+      humanDecision = null;
+      customDraft = null;
+      editMode = false;
+      highlightedPdfPage = null;
+      leftTab = "diff";
+      renderAll();
+    }
+
+    function stopAuto() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      document.getElementById("play-label").textContent = "Run Live Flow";
+      document.getElementById("play-icon").innerHTML = '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/>';
+    }
+
+    function toggleRun() {
+      if (timer) {
+        stopAuto();
+        return;
+      }
+      if (step >= 3) {
+        step = 0;
+        humanDecision = null;
+        customDraft = null;
+        editMode = false;
+      }
+      document.getElementById("play-label").textContent = "Pause";
+      document.getElementById("play-icon").innerHTML = '<rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/>';
+      renderAll();
+
+      timer = setInterval(() => {
+        if (step < 3) {
+          step += 1;
+          renderAll();
+          if (step === 3) {
+            stopAuto();
+          }
+        } else {
+          stopAuto();
+        }
+      }, 1500);
+    }
+
+    function switchLeft(tab, pdfPage = null) {
+      leftTab = tab;
+      if (pdfPage !== null) highlightedPdfPage = pdfPage;
+      ["diff", "pdf", "state"].forEach(k => {
+        document.getElementById(`ltab-${k}`).setAttribute("aria-selected", String(k === tab));
+        document.getElementById(`lview-${k}`).style.display = k === tab ? "block" : "none";
+      });
+      renderLeft();
+    }
+
+    function applyDecision(action) {
+      if (action === "edit-open") {
+        editMode = true;
+        renderRight();
+        return;
+      }
+      if (action === "edit-save") {
+        const v = document.getElementById("edit-verdict").value;
+        const s = document.getElementById("edit-summary").value.trim();
+        const sc = SCENARIOS[currentScenario];
+        customDraft = {
+          verdict: v,
+          summary: s || sc.draft.summary
+        };
+        humanDecision = "edit";
+        editMode = false;
+        step = 4;
+        renderAll();
+        return;
+      }
+      humanDecision = action;
+      editMode = false;
+      step = 4;
+      renderAll();
+    }
+
+    function buildStateSnapshot() {
+      const sc = SCENARIOS[currentScenario];
+      const allFindings = [...sc.secFindings, ...sc.ragFindings];
+      const activeDraft = customDraft || sc.draft;
+
+      const state = {
+        pr_url: `https://github.com/${sc.prLabel.replace("#", "/pull/")}`,
+        policy_id: "eng-v1"
+      };
+      if (step >= 0) {
+        state.diff_text = `### File: ${sc.file} (${sc.lines.length} lines kept, ${sc.skipped.length} noisy files ignored)`;
+      }
+      if (step >= 1) {
+        state.findings = allFindings.map(f => ({
+          source: f.source,
+          severity: f.severity,
+          line_hint: f.line_hint,
+          title: f.title,
+          policy_citation: f.policy_citation
+        }));
+      }
+      if (step >= 2) {
+        state.draft = {
+          verdict: activeDraft.verdict,
+          summary: activeDraft.summary,
+          findings_count: allFindings.length
+        };
+      }
+      if (step === 3) {
+        state.__interrupt__ = "PAUSED at publish_review — awaiting Command(resume=...)";
+      }
+      if (step === 4) {
+        state.human_decision = humanDecision;
+        state.published_result = humanDecision === "reject"
+          ? `rejected:${sc.id}`
+          : `saved_to_sqlite:${sc.id}`;
+      }
+      return state;
+    }
+
+    function renderDag() {
+      const sc = SCENARIOS[currentScenario];
+      const headlines = [
+        "Step 1 · Fetch & Filter GitHub PR Diff",
+        "Step 2 · Parallel Security + Policy RAG Audits",
+        "Step 3 · Explicit AND-Join Synthesizes ReviewDraft",
+        "Step 4 · HITL Gate Paused at interrupt() — Choose Below",
+        "Step 5 · Resumed via Command & Recorded in SQLite"
+      ];
+      document.getElementById("stage-headline").textContent = headlines[step];
+
+      const pill = document.getElementById("status-pill");
+      const stText = document.getElementById("status-text");
+      pill.className = "status-pill mono";
+      if (step === 3) {
+        pill.classList.add("paused");
+        stText.textContent = `thread_id: ${sc.id} · PAUSED (interrupt)`;
+      } else if (step === 4) {
+        pill.classList.add("done");
+        stText.textContent = `thread_id: ${sc.id} · ${humanDecision.toUpperCase()}`;
+      } else {
+        stText.textContent = `thread_id: ${sc.id} · running`;
+      }
+
+      const mapNodes = [
+        { id: "nd-0", at: 0 },
+        { id: "nd-1a", at: 1 },
+        { id: "nd-1b", at: 1 },
+        { id: "nd-2", at: 2 },
+        { id: "nd-3", at: 3 },
+        { id: "nd-4", at: 4 }
+      ];
+      mapNodes.forEach(n => {
+        const el = document.getElementById(n.id);
+        el.classList.remove("active", "paused-node", "completed");
+        if (step === n.at) {
+          el.classList.add(step === 3 ? "paused-node" : "active");
+        } else if (step > n.at) {
+          el.classList.add("completed");
+        }
+      });
+
+      const edges = [
+        { id: "ed-1a", at: 1 },
+        { id: "ed-1b", at: 1 },
+        { id: "ed-2a", at: 2 },
+        { id: "ed-2b", at: 2 },
+        { id: "ed-3", at: 3 },
+        { id: "ed-4", at: 4 }
+      ];
+      edges.forEach(e => {
+        const el = document.getElementById(e.id);
+        el.classList.remove("on", "done-edge");
+        if (step === e.at) el.classList.add("on");
+        else if (step > e.at) el.classList.add("done-edge");
+      });
+
+      for (let i = 0; i < 5; i++) {
+        const btn = document.getElementById(`st-${i}`);
+        if (i === step) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
+      }
+
+      document.getElementById("btn-prev").disabled = step === 0;
+      document.getElementById("btn-next").disabled = step === 4;
+    }
+
+    function renderLeft() {
+      const sc = SCENARIOS[currentScenario];
+      const flagActive = step >= 1;
+
+      const diffHtml = `
+        <div class="diff-meta mono">
+          <span><strong>${sc.prLabel}</strong> · ${sc.file}</span>
+          <span>Filtered out: ${sc.skipped.join(", ")}</span>
+        </div>
+        <div class="code-frame mono">
+          ${sc.lines.map(l => {
+            let cls = "diff-line";
+            if (l.type === "add") cls += " diff-add";
+            if (l.type === "del") cls += " diff-del";
+            if (flagActive && l.flag) cls = "diff-line diff-flagged";
+            return `<div class="${cls}"><span class="diff-ln">${l.ln}</span><span>${escapeHtml(l.code)}</span></div>`;
+          }).join("")}
+        </div>
+      `;
+      document.getElementById("lview-diff").innerHTML = diffHtml;
+
+      const ragActive = step >= 1 && currentScenario === "buggy";
+      document.getElementById("lview-pdf").innerHTML = POLICY_PAGES.map(p => {
+        const isMatch = ragActive || highlightedPdfPage === p.page;
+        return `
+          <div class="pdf-page ${isMatch ? 'matched' : ''}">
+            <div class="pdf-head mono">
+              <span>${p.title}</span>
+              <span>${ragActive ? p.score : 'Indexed in eng-v1.json'}</span>
+            </div>
+            <p style="font-size:13.5px;color:var(--text-secondary);">${p.body}</p>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("state-json").textContent = JSON.stringify(buildStateSnapshot(), null, 2);
+    }
+
+    function renderFindingCard(f) {
+      const citeBtn = f.policy_citation
+        ? `<button type="button" class="cite-btn mono" onclick="switchLeft('pdf', ${f.page || 1})">View ${f.policy_citation}</button>`
+        : `<span class="mono" style="font-size:11.5px;color:var(--text-muted);">OWASP Security Check</span>`;
+
+      return `
+        <div class="finding-card">
+          <div class="finding-top">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="badge badge-high mono">${f.severity}</span>
+              <span class="badge badge-src mono">${f.source}</span>
+              <span class="mono" style="font-size:12px;color:var(--text-muted);">${f.file_path} · ${f.line_hint}</span>
+            </div>
+            ${citeBtn}
+          </div>
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${escapeHtml(f.title)}</div>
+          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;">${escapeHtml(f.explanation)}</p>
+          <div class="mono" style="font-size:12px;color:var(--accent);">Fix: ${escapeHtml(f.suggested_fix)}</div>
+        </div>
+      `;
+    }
+
+    function renderRight() {
+      const sc = SCENARIOS[currentScenario];
+      const allFindings = [...sc.secFindings, ...sc.ragFindings];
+      const activeDraft = customDraft || sc.draft;
+      const titleEl = document.getElementById("right-title");
+      const actorEl = document.getElementById("right-actor");
+      const bodyEl = document.getElementById("right-body");
+
+      if (step === 0) {
+        titleEl.textContent = "1. Clean Unified Diff Extracted";
+        actorEl.textContent = "github_service.py · httpx + urlparse";
+        bodyEl.innerHTML = `
+          <div class="finding-card">
+            <div style="font-weight:700;margin-bottom:6px;">GitHub REST API Payload Filtered</div>
+            <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">
+              Validated <code class="mono">https://github.com</code> host via <code class="mono">urllib.parse.urlparse</code>, stripped
+              <strong>${sc.skipped.length}</strong> non-reviewable lock/minified file(s), and kept <strong>${sc.file}</strong> so LLM tokens stay focused on real code changes.
+            </p>
+            <button type="button" class="btn btn-run" onclick="stepBy(1)">Run Parallel Audits →</button>
+          </div>
+        `;
+      } else if (step === 1) {
+        titleEl.textContent = `2. Parallel Findings Merged (${allFindings.length})`;
+        actorEl.textContent = "Groq LLM + Gemini Embeddings · operator.add";
+        if (allFindings.length === 0) {
+          bodyEl.innerHTML = `
+            <div class="finding-card">
+              <span class="badge badge-approve mono" style="margin-bottom:8px;">0 FINDINGS</span>
+              <div style="font-weight:700;margin-bottom:4px;">Both Parallel Auditors Passed</div>
+              <p style="font-size:13.5px;color:var(--text-secondary);"> Neither <code class="mono">security_audit</code> nor <code class="mono">policy_rag_audit</code> detected violations in ${sc.file}.</p>
+            </div>
+          `;
+        } else {
+          bodyEl.innerHTML = `
+            <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
+              Both branches wrote to <code class="mono">state["findings"]</code> in the same superstep without conflict. Click any policy citation to inspect the retrieved PDF page:
+            </p>
+            ${allFindings.map(renderFindingCard).join("")}
+          `;
+        }
+      } else if (step === 2) {
+        titleEl.textContent = "3. Synthesized ReviewDraft (AND-Join)";
+        actorEl.textContent = "Groq · with_structured_output(json_schema)";
+        const isApprove = sc.draft.verdict === "APPROVE";
+        bodyEl.innerHTML = `
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="badge ${isApprove ? 'badge-approve' : 'badge-high'} mono">${sc.draft.verdict}</span>
+              <span class="mono" style="font-size:12px;color:var(--text-muted);">Pydantic ReviewDraft Validated</span>
+            </div>
+            <p style="font-size:14px;margin:8px 0 12px;">${escapeHtml(sc.draft.summary)}</p>
+            <button type="button" class="btn btn-amber" onclick="stepBy(1)">Proceed to HITL Gate →</button>
+          </div>
+        `;
+      } else if (step === 3) {
+        titleEl.textContent = "4. Graph Frozen at interrupt() — Your Decision";
+        actorEl.textContent = "LangGraph HITL + SqliteSaver";
+        const isApprove = activeDraft.verdict === "APPROVE";
+        bodyEl.innerHTML = `
+          <div class="finding-card" style="margin-bottom:0;">
+            <div class="finding-top">
+              <span class="badge ${isApprove ? 'badge-approve' : 'badge-high'} mono">DRAFT: ${activeDraft.verdict}</span>
+              <span class="mono" style="font-size:12px;color:var(--text-muted);">SQLite published_reviews: None (uncommitted)</span>
+            </div>
+            <p style="font-size:13.5px;color:var(--text-secondary);">${escapeHtml(activeDraft.summary)}</p>
+          </div>
+
+          <div class="hitl-box">
+            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Human-in-the-Loop Approval Required</div>
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
+              Execution is paused at <code class="mono">interrupt()</code>. Choose an action to send <code class="mono">Command(resume=...)</code>:
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn btn-run" onclick="applyDecision('approve')">Approve &amp; Save</button>
+              <button type="button" class="btn btn-amber" onclick="applyDecision('edit-open')">Edit Draft</button>
+              <button type="button" class="btn btn-danger" onclick="applyDecision('reject')">Reject Draft</button>
+            </div>
+
+            ${editMode ? `
+              <div class="edit-panel">
+                <div>
+                  <label class="field-label" for="edit-verdict">Override Verdict</label>
+                  <select id="edit-verdict" class="input-ctrl mono">
+                    <option value="REQUEST_CHANGES" ${activeDraft.verdict === 'REQUEST_CHANGES' ? 'selected' : ''}>REQUEST_CHANGES</option>
+                    <option value="COMMENT" ${activeDraft.verdict === 'COMMENT' ? 'selected' : ''}>COMMENT</option>
+                    <option value="APPROVE" ${activeDraft.verdict === 'APPROVE' ? 'selected' : ''}>APPROVE</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="edit-summary">Edit Summary</label>
+                  <textarea id="edit-summary" rows="3" class="input-ctrl">${escapeHtml(activeDraft.summary)}</textarea>
+                </div>
+                <div>
+                  <button type="button" class="btn btn-run" onclick="applyDecision('edit-save')">Resume with Edited Draft</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (step === 4) {
+        titleEl.textContent = "5. Checkpoint Resumed & Audit Persisted";
+        actorEl.textContent = "review_store.py · SQLite UTC Record";
+        const resultStr = humanDecision === "reject"
+          ? `rejected:${sc.id}`
+          : humanDecision === "edit"
+            ? `saved_edited_to_sqlite:${sc.id}`
+            : `saved_to_sqlite:${sc.id}`;
+
+        bodyEl.innerHTML = `
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="badge ${humanDecision === 'reject' ? 'badge-high' : 'badge-approve'} mono">DECISION: ${humanDecision.toUpperCase()}</span>
+              <span class="mono" style="font-size:12px;color:var(--text-muted);">Final Verdict: ${activeDraft.verdict}</span>
+            </div>
+            <p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 10px;">${escapeHtml(activeDraft.summary)}</p>
+            <pre class="code-frame mono" style="padding:10px;margin-bottom:12px;">thread_id: "${sc.id}"
+human_decision: "${humanDecision}"
+published_result: "${resultStr}"
+table: "published_reviews" (SQLite)</pre>
+            <button type="button" class="btn" onclick="jumpToStep(3)">← Try a Different HITL Decision</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderDag();
+      renderLeft();
+      renderRight();
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("theme-label").textContent = next === "dark" ? "Light Theme" : "Dark Theme";
+      document.getElementById("theme-icon").innerHTML = next === "dark"
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+        : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
