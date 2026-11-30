@@ -1,1449 +1,738 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DevGuard — Interactive AI PR &amp; Policy Review Demo</title>
+  <title>DevGuard · PR review graph</title>
+  <meta name="description" content="Step through how DevGuard reviews a pull request: two audits in parallel, one draft, and a human who approves it." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
-    :root[data-theme="dark"] {
-      --bg: #0f172a;
-      --surface: #1b2336;
-      --surface-elevated: #232d44;
-      --surface-code: #0b1120;
-      --border: #334155;
-      --border-strong: #475569;
-      --text: #f8fafc;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-fg: #052e16;
-      --accent-soft: rgba(34, 197, 94, 0.14);
-      --cyan: #38bdf8;
-      --cyan-soft: rgba(56, 189, 248, 0.14);
-      --amber: #f59e0b;
-      --amber-fg: #1c1100;
-      --amber-soft: rgba(245, 158, 11, 0.15);
-      --danger: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.15);
-      --diff-add-bg: rgba(34, 197, 94, 0.12);
-      --diff-del-bg: rgba(239, 68, 68, 0.12);
-      --diff-warn-bg: rgba(239, 68, 68, 0.24);
-      --ring: #38bdf8;
-      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    /* Palette: neutral zinc, one accent. Status colours only where they mean something. */
+    :root {
+      --bg: #fafafa;
+      --panel: #ffffff;
+      --panel-2: #f4f4f5;
+      --line: #e4e4e7;
+      --line-2: #d4d4d8;
+      --fg: #09090b;
+      --fg-2: #3f3f46;
+      --fg-3: #71717a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, .08);
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, .08);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, .08);
+      --bad: #b91c1c;
+      --bad-soft: rgba(185, 28, 28, .07);
+      --code-bg: #18181b;
+      --code-fg: #e4e4e7;
+      --code-ln: #52525b;
+      --dot: #e4e4e7;
     }
-
-    :root[data-theme="light"] {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-elevated: #f1f5f9;
-      --surface-code: #0f172a;
-      --border: #cbd5e1;
-      --border-strong: #94a3b8;
-      --text: #0f172a;
-      --text-secondary: #1e293b;
-      --text-muted: #475569;
-      --accent: #16a34a;
-      --accent-fg: #ffffff;
-      --accent-soft: rgba(22, 163, 74, 0.12);
-      --cyan: #0284c7;
-      --cyan-soft: rgba(2, 132, 199, 0.11);
-      --amber: #d97706;
-      --amber-fg: #ffffff;
-      --amber-soft: rgba(217, 119, 6, 0.12);
-      --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.11);
-      --diff-add-bg: rgba(34, 197, 94, 0.16);
-      --diff-del-bg: rgba(239, 68, 68, 0.16);
-      --diff-warn-bg: rgba(239, 68, 68, 0.28);
-      --ring: #0284c7;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #09090b; --panel: #0c0c0e; --panel-2: #18181b; --line: #27272a; --line-2: #3f3f46;
+        --fg: #fafafa; --fg-2: #d4d4d8; --fg-3: #a1a1aa;
+        --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, .10);
+        --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .09);
+        --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .09);
+        --bad: #f87171; --bad-soft: rgba(248, 113, 113, .09);
+        --code-bg: #0c0c0e; --dot: #1f1f23;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #09090b; --panel: #0c0c0e; --panel-2: #18181b; --line: #27272a; --line-2: #3f3f46;
+      --fg: #fafafa; --fg-2: #d4d4d8; --fg-3: #a1a1aa;
+      --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, .10);
+      --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .09);
+      --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .09);
+      --bad: #f87171; --bad-soft: rgba(248, 113, 113, .09);
+      --code-bg: #0c0c0e; --dot: #1f1f23;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    html { -webkit-text-size-adjust: 100%; }
     body {
       background: var(--bg);
-      color: var(--text);
-      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 16px;
-      line-height: 1.5;
-      min-height: 100vh;
-      padding: 24px 20px 56px;
-      transition: background-color 200ms ease, color 200ms ease;
+      color: var(--fg);
+      font: 14px/1.55 "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: 40px 16px 80px;
     }
+    code, pre, .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+    button, select, textarea, a { font: inherit; color: inherit; }
+    a { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
-    code, pre, .mono {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
 
-    button, select, textarea, a {
-      font: inherit;
-    }
+    /* Header */
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .title { display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-3); font-size: 12px; }
+    .eyebrow svg { width: 14px; height: 14px; }
+    h1 { font-size: 28px; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; }
+    .lede { color: var(--fg-3); font-size: 15px; }
+    .head-actions { display: flex; gap: 8px; }
 
-    :focus-visible {
-      outline: 2px solid var(--ring);
-      outline-offset: 2px;
-    }
-
-    .shell {
-      max-width: 1240px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* Top Header */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      display: grid;
-      place-items: center;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .brand h1 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-
-    .brand p {
-      font-size: 13.5px;
-      color: var(--text-muted);
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    /* Buttons */
+    /* Buttons (shadcn-ish) */
     .btn {
-      min-height: 40px;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+      height: 34px; padding: 0 12px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      transition: background-color .15s, border-color .15s, opacity .15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--panel-2); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .btn.primary:hover:not(:disabled) { background: var(--fg); opacity: .88; }
+    .btn.ghost { border-color: transparent; background: transparent; }
+    .btn.ghost:hover:not(:disabled) { background: var(--panel-2); }
+    .btn.icon-only { width: 34px; padding: 0; justify-content: center; }
+    .btn.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+    .btn.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+    .btn.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+    .btn.ok:hover, .btn.warn:hover, .btn.bad:hover { background: var(--panel-2); }
+
+    /* Toolbar */
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .segmented {
+      display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px;
+      background: var(--panel-2); border: 1px solid var(--line);
+    }
+    .seg {
+      height: 30px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent;
+      color: var(--fg-3); font-size: 13px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .seg .mono { color: var(--fg-3); font-size: 12px; }
+    .seg[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(0,0,0,.06); }
+    .playback { display: flex; gap: 6px; align-items: center; }
+    .kbd { font: 500 11px "Geist Mono", monospace; color: var(--fg-3); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; margin-left: 2px; }
+
+    /* Card */
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .card-head h2 { font-size: 14px; font-weight: 600; }
+    .card-head .sub { color: var(--fg-3); font-size: 12px; }
+
+    .status {
+      display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 9px;
+      border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); font-size: 12px;
+    }
+    .status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .status.paused { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+    .status.paused .dot { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+    .status.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+    .status.done .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+
+    /* Graph */
+    .graph {
+      overflow-x: auto; padding: 18px 16px 10px;
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .graph svg { display: block; width: 100%; min-width: 840px; height: auto; }
+    .edge { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
+    .edge-run { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-dasharray: 4 5; opacity: 0; animation: dash .9s linear infinite; transition: opacity .2s; }
+    .edge-run.on { opacity: 1; }
+    .edge-run.done-edge { opacity: .8; stroke: var(--fg-3); stroke-dasharray: none; animation: none; }
+    @keyframes dash { to { stroke-dashoffset: -18; } }
+    .node { cursor: pointer; }
+    .node rect { fill: var(--panel); stroke: var(--line-2); stroke-width: 1; transition: stroke .15s, fill .15s; }
+    .node:hover rect { stroke: var(--fg-3); }
+    .node.active rect { stroke: var(--accent); stroke-width: 1.5; fill: var(--panel); }
+    .node.paused-node rect { stroke: var(--warn); stroke-width: 1.5; }
+    .node.completed rect { fill: var(--panel-2); }
+    .n-kicker { fill: var(--fg-3); font: 500 10px "Geist Mono", monospace; letter-spacing: .02em; }
+    .n-title { fill: var(--fg); font: 500 13px "Geist Mono", monospace; }
+    .n-sub { fill: var(--fg-3); font: 400 11px "Geist", sans-serif; }
+    .node .tick { fill: none; stroke: var(--fg-3); stroke-width: 1.6; opacity: 0; }
+    .node.completed .tick { opacity: 1; }
+
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
+    .step {
+      border: 0; border-right: 1px solid var(--line); background: transparent; cursor: pointer;
+      padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 2px; color: var(--fg-3);
+      position: relative;
+    }
+    .step:last-child { border-right: 0; }
+    .step .n { font: 500 11px "Geist Mono", monospace; }
+    .step .l { font-size: 13px; font-weight: 500; }
+    .step:hover { color: var(--fg-2); }
+    .step[aria-current="step"] { color: var(--fg); }
+    .step[aria-current="step"]::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--fg); }
+    @media (max-width: 760px) {
+      .steps { grid-template-columns: 1fr 1fr; }
+      .step { border-bottom: 1px solid var(--line); }
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--cyan);
-      background: var(--surface-elevated);
+    /* Workbench */
+    .bench { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .bench { grid-template-columns: 1fr; } }
+    .bench > .card, .wrap > * { min-width: 0; }
+    .meta span { overflow-wrap: anywhere; }
+    .tabs { display: flex; gap: 18px; }
+    .tab {
+      border: 0; background: none; cursor: pointer; padding: 2px 0 12px; margin-bottom: -15px;
+      color: var(--fg-3); font-size: 13px; font-weight: 500; border-bottom: 2px solid transparent;
     }
+    .tab:hover { color: var(--fg-2); }
+    .tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--fg); }
+    .body { padding: 16px; }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: var(--fg-3); font-size: 12px; }
+    .meta strong { color: var(--fg-2); font-weight: 500; }
 
-    .btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
+    .code { background: var(--code-bg); color: var(--code-fg); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.7; padding: 8px 0; }
+    pre.code { padding: 12px 14px; white-space: pre; }
+    .dl { display: grid; grid-template-columns: 44px 1fr; padding-right: 14px; border-left: 2px solid transparent; white-space: pre; }
+    .dl .ln { text-align: right; padding-right: 14px; color: var(--code-ln); user-select: none; }
+    .dl.add { background: rgba(74, 222, 128, .07); border-left-color: rgba(74, 222, 128, .6); }
+    .dl.del { background: rgba(248, 113, 113, .07); border-left-color: rgba(248, 113, 113, .6); }
+    .dl.flag { background: rgba(251, 191, 36, .12); border-left-color: #fbbf24; }
 
-    .btn-run {
-      background: var(--accent);
-      color: var(--accent-fg);
-      border-color: var(--accent);
-    }
+    .page { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+    .page.matched { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+    .page-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12px; color: var(--fg-3); }
+    .page-head b { color: var(--fg); font-weight: 500; }
+    .page p { color: var(--fg-2); font-size: 13.5px; }
 
-    .btn-run:hover:not(:disabled) {
-      background: var(--accent);
-      border-color: var(--accent);
-      opacity: 0.92;
-    }
+    .item { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+    .item:last-child { margin-bottom: 0; }
+    .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font: 500 11px "Geist Mono", monospace; border: 1px solid var(--line); color: var(--fg-2); }
+    .tag.high { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); background: var(--bad-soft); }
+    .tag.pass { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: var(--ok-soft); }
+    .loc { font-size: 12px; color: var(--fg-3); }
+    .item h3 { font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
+    .item p { color: var(--fg-2); font-size: 13.5px; }
+    .fix { margin-top: 8px; font-size: 12.5px; color: var(--fg-2); padding-left: 10px; border-left: 2px solid var(--line-2); }
+    .fix span { color: var(--fg-3); }
+    .link-btn { border: 0; background: none; cursor: pointer; color: var(--accent); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+    .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .hint { color: var(--fg-3); font-size: 13px; margin-bottom: 12px; }
 
-    .btn-amber {
-      background: var(--amber);
-      color: var(--amber-fg);
-      border-color: var(--amber);
-    }
+    .gate { margin-top: 12px; border: 1px dashed color-mix(in srgb, var(--warn) 55%, var(--line)); border-radius: 8px; padding: 14px; background: var(--warn-soft); }
+    .gate h3 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .gate p { color: var(--fg-2); font-size: 13px; margin-bottom: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .edit { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    label.f { font-size: 12px; font-weight: 500; color: var(--fg-2); display: block; margin-bottom: 4px; }
+    .input { width: 100%; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font-size: 13.5px; }
+    textarea.input { resize: vertical; }
 
-    .btn-danger {
-      background: var(--danger);
-      color: #ffffff;
-      border-color: var(--danger);
-    }
+    /* Notes */
+    .notes { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .note { padding: 16px; border-right: 1px solid var(--line); background: var(--panel); }
+    .note:last-child { border-right: 0; }
+    .note h3 { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+    .note p { font-size: 13px; color: var(--fg-3); }
+    .note code { color: var(--fg-2); }
+    @media (max-width: 900px) { .notes { grid-template-columns: 1fr 1fr; } .note:nth-child(2) { border-right: 0; } .note:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+    @media (max-width: 520px) { .notes { grid-template-columns: 1fr; } .note { border-right: 0; border-bottom: 1px solid var(--line); } .note:last-child { border-bottom: 0; } }
 
-    .icon {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      stroke-width: 1.85;
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
-
-    /* Scenario Bar */
-    .control-strip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .scenario-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .strip-label {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-right: 4px;
-    }
-
-    .scenario-btn {
-      min-height: 40px;
-      padding: 7px 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-secondary);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: border-color 160ms ease, background-color 160ms ease;
-    }
-
-    .scenario-btn[aria-pressed="true"] {
-      border-color: var(--cyan);
-      background: var(--cyan-soft);
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .playback-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* DAG Canvas Card */
-    .dag-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 18px 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .dag-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid var(--border-strong);
-      background: var(--surface-elevated);
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--cyan);
-    }
-
-    .status-pill.paused {
-      border-color: var(--amber);
-      background: var(--amber-soft);
-      color: var(--amber);
-    }
-    .status-pill.paused .status-dot { background: var(--amber); }
-
-    .status-pill.done {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    .status-pill.done .status-dot { background: var(--accent); }
-
-    .dag-scroll {
-      width: 100%;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .dag-svg {
-      width: 100%;
-      min-width: 820px;
-      height: auto;
-      display: block;
-    }
-
-    .edge-base {
-      fill: none;
-      stroke: var(--border-strong);
-      stroke-width: 2;
-    }
-
-    .edge-active {
-      fill: none;
-      stroke: var(--cyan);
-      stroke-width: 2.6;
-      stroke-dasharray: 7 6;
-      animation: flowDash 750ms linear infinite;
-      opacity: 0;
-      transition: opacity 180ms ease;
-    }
-
-    .edge-active.on { opacity: 1; }
-    .edge-active.done-edge {
-      stroke: var(--accent);
-      stroke-dasharray: none;
-      animation: none;
-      opacity: 0.85;
-    }
-
-    @keyframes flowDash {
-      to { stroke-dashoffset: -26; }
-    }
+    footer { color: var(--fg-3); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    footer a { color: var(--fg-2); }
+    footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
     @media (prefers-reduced-motion: reduce) {
-      .edge-active { animation: none; stroke-dasharray: none; }
+      .edge-run { animation: none; stroke-dasharray: none; }
       * { transition: none !important; }
     }
-
-    .svg-node { cursor: pointer; }
-    .svg-node rect.box {
-      fill: var(--bg);
-      stroke: var(--border-strong);
-      stroke-width: 1.6;
-      rx: 10;
-      transition: stroke 160ms ease, fill 160ms ease;
-    }
-    .svg-node:hover rect.box { stroke: var(--cyan); }
-    .svg-node.active rect.box {
-      stroke: var(--cyan);
-      stroke-width: 2.4;
-      fill: var(--surface-elevated);
-    }
-    .svg-node.paused-node rect.box {
-      stroke: var(--amber);
-      stroke-width: 2.4;
-      fill: var(--surface-elevated);
-    }
-    .svg-node.completed rect.box {
-      stroke: var(--accent);
-    }
-
-    .svg-kicker { fill: var(--text-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; }
-    .svg-title { fill: var(--text); font-size: 13px; font-weight: 700; }
-    .svg-sub { fill: var(--text-muted); font-size: 11px; }
-
-    /* Accessible Stepper Bar */
-    .step-nav {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    @media (max-width: 760px) {
-      .step-nav { grid-template-columns: 1fr 1fr; }
-    }
-
-    .step-btn {
-      min-height: 42px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text-muted);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .step-btn[aria-current="step"] {
-      border-color: var(--cyan);
-      background: var(--cyan-soft);
-      color: var(--text);
-    }
-
-    .step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      display: grid;
-      place-items: center;
-      font-size: 11.5px;
-      flex-shrink: 0;
-    }
-
-    /* Main Split Workbench */
-    .workbench {
-      display: grid;
-      grid-template-columns: 1.08fr 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-
-    @media (max-width: 980px) {
-      .workbench { grid-template-columns: 1fr; }
-    }
-
-    .pane {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-    }
-
-    .pane-head {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface-elevated);
-    }
-
-    .subtabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .subtab {
-      min-height: 34px;
-      padding: 5px 11px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .subtab[aria-selected="true"] {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-
-    .pane-body {
-      padding: 16px;
-    }
-
-    /* Diff Viewer */
-    .diff-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .code-frame {
-      background: var(--surface-code);
-      color: #e2e8f0;
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 12.5px;
-      line-height: 1.6;
-    }
-
-    .diff-line {
-      display: grid;
-      grid-template-columns: 42px 1fr;
-      padding: 2px 12px 2px 0;
-      border-left: 3px solid transparent;
-    }
-
-    .diff-ln {
-      text-align: right;
-      padding-right: 12px;
-      color: #64748b;
-      user-select: none;
-    }
-
-    .diff-add { background: var(--diff-add-bg); border-left-color: #22c55e; }
-    .diff-del { background: var(--diff-del-bg); border-left-color: #ef4444; }
-    .diff-flagged {
-      background: var(--diff-warn-bg);
-      border-left-color: #f59e0b;
-    }
-
-    /* Policy PDF Viewer */
-    .pdf-page {
-      padding: 14px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      margin-bottom: 12px;
-    }
-
-    .pdf-page.matched {
-      border-color: var(--cyan);
-      background: var(--cyan-soft);
-    }
-
-    .pdf-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--cyan);
-    }
-
-    /* Findings & Draft Cards */
-    .finding-card {
-      padding: 13px 14px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      margin-bottom: 10px;
-    }
-
-    .finding-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-
-    .badge-high { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
-    .badge-approve { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
-    .badge-src { background: var(--surface-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
-
-    .cite-btn {
-      padding: 3px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--cyan);
-      background: var(--cyan-soft);
-      color: var(--cyan);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .hitl-box {
-      padding: 15px;
-      border-radius: 10px;
-      border: 1.5px solid var(--amber);
-      background: var(--amber-soft);
-      margin-top: 12px;
-    }
-
-    .edit-panel {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .field-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .input-ctrl {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13.5px;
-    }
-
-    .tech-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
-
-    @media (max-width: 860px) {
-      .tech-strip { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 520px) {
-      .tech-strip { grid-template-columns: 1fr; }
-    }
-
-    .tech-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 13px 14px;
-    }
-    .tech-card h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
-    .tech-card p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <!-- HEADER -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg class="icon" style="width:22px;height:22px" viewBox="0 0 24 24">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="m9 12 2 2 4-4" />
-          </svg>
-        </div>
-        <div>
-          <h1>DevGuard</h1>
-          <p>Stateful AI Pull Request Security &amp; Policy Review Workbench — Interactive System Demo</p>
-        </div>
-      </div>
+<div class="wrap">
 
-      <div class="top-actions">
-        <button type="button" class="btn" id="theme-toggle" onclick="toggleTheme()" aria-label="Switch color theme">
-          <svg class="icon" id="theme-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-          <span id="theme-label">Light Theme</span>
-        </button>
-        <a class="btn" href="https://github.com/usmanrangrez/DevGuard" target="_blank" rel="noopener noreferrer">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-            <path d="M9 18c-4.51 2-5-2-7-2" />
-          </svg>
-          <span>Source on GitHub</span>
-        </a>
-      </div>
-    </header>
+  <header>
+    <div class="title">
+      <span class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        DevGuard · LangGraph demo
+      </span>
+      <h1>How DevGuard reviews a pull request</h1>
+      <p class="lede">Two audits run in parallel, their findings become one draft review, and nothing is published until a person approves it. Step through it below, or press play.</p>
+    </div>
+    <div class="head-actions">
+      <button type="button" class="btn ghost icon-only" id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light and dark mode">
+        <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <a class="btn" href="https://github.com/usmanrangrez/DevGuard" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+        Source
+      </a>
+    </div>
+  </header>
 
-    <!-- SCENARIO & PLAYBACK CONTROLS -->
-    <section class="control-strip" aria-label="Simulation controls">
-      <div class="scenario-group" role="group" aria-label="Select Pull Request scenario">
-        <span class="strip-label">PR Scenario</span>
-        <button type="button" class="scenario-btn" id="sc-buggy" aria-pressed="true" onclick="selectScenario('buggy')">
-          <span class="mono">PR #104</span>
-          <span>Auth &amp; DB Query (2 High Violations)</span>
-        </button>
-        <button type="button" class="scenario-btn" id="sc-clean" aria-pressed="false" onclick="selectScenario('clean')">
-          <span class="mono">PR #45</span>
-          <span>Health Endpoint Docs (Clean PR)</span>
-        </button>
-      </div>
-
-      <div class="playback-group">
-        <button type="button" class="btn" onclick="stepBy(-1)" id="btn-prev" aria-label="Previous step">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-          <span>Back</span>
-        </button>
-        <button type="button" class="btn btn-run" onclick="toggleRun()" id="btn-play">
-          <svg class="icon" id="play-icon" aria-hidden="true" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>
-          <span id="play-label">Run Live Flow</span>
-        </button>
-        <button type="button" class="btn" onclick="stepBy(1)" id="btn-next" aria-label="Next step">
-          <span>Step</span>
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-        <button type="button" class="btn" onclick="resetSim()" aria-label="Reset simulation">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          <span>Reset</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- LANGGRAPH DAG CANVAS -->
-    <section class="dag-card" aria-label="LangGraph execution pipeline">
-      <div class="dag-header">
-        <div>
-          <span class="strip-label">LangGraph Execution Topology</span>
-          <strong id="stage-headline" style="font-size:15px;">Step 1 · Fetch &amp; Filter GitHub PR Diff</strong>
-        </div>
-        <div class="status-pill mono" id="status-pill">
-          <span class="status-dot"></span>
-          <span id="status-text">thread_id: rev-104a · active</span>
-        </div>
-      </div>
-
-      <div class="dag-scroll">
-        <svg class="dag-svg" viewBox="0 0 1020 210" role="img" aria-label="Directed graph from fetch_pr_diff to parallel security_audit and policy_rag_audit, joining into synthesize_review, pausing at HITL publish_review, and saving to SQLite">
-          <!-- Base Edges -->
-          <path class="edge-base" d="M 185 105 C 225 105, 225 52, 265 52" />
-          <path class="edge-base" d="M 185 105 C 225 105, 225 158, 265 158" />
-          <path class="edge-base" d="M 465 52 C 505 52, 505 105, 545 105" />
-          <path class="edge-base" d="M 465 158 C 505 158, 505 105, 545 105" />
-          <path class="edge-base" d="M 715 105 L 755 105" />
-          <path class="edge-base" d="M 915 105 L 945 105" />
-
-          <!-- Animated Active Edges -->
-          <path class="edge-active" id="ed-1a" d="M 185 105 C 225 105, 225 52, 265 52" />
-          <path class="edge-active" id="ed-1b" d="M 185 105 C 225 105, 225 158, 265 158" />
-          <path class="edge-active" id="ed-2a" d="M 465 52 C 505 52, 505 105, 545 105" />
-          <path class="edge-active" id="ed-2b" d="M 465 158 C 505 158, 505 105, 545 105" />
-          <path class="edge-active" id="ed-3" d="M 715 105 L 755 105" />
-          <path class="edge-active" id="ed-4" d="M 915 105 L 945 105" />
-
-          <!-- Node 1: Fetch -->
-          <g class="svg-node" id="nd-0" onclick="jumpToStep(0)">
-            <rect class="box" x="15" y="71" width="170" height="68" />
-            <text class="svg-kicker mono" x="29" y="92">NODE 1 · HTTPX</text>
-            <text class="svg-title mono" x="29" y="111">fetch_pr_diff</text>
-            <text class="svg-sub" x="29" y="128">Strip lockfiles &amp; min.js</text>
-          </g>
-
-          <!-- Node 2a: Security -->
-          <g class="svg-node" id="nd-1a" onclick="jumpToStep(1)">
-            <rect class="box" x="265" y="18" width="200" height="68" />
-            <text class="svg-kicker mono" x="279" y="39">PARALLEL BRANCH A</text>
-            <text class="svg-title mono" x="279" y="58">security_audit</text>
-            <text class="svg-sub" x="279" y="75">Groq · JSON Schema</text>
-          </g>
-
-          <!-- Node 2b: Policy RAG -->
-          <g class="svg-node" id="nd-1b" onclick="jumpToStep(1)">
-            <rect class="box" x="265" y="124" width="200" height="68" />
-            <text class="svg-kicker mono" x="279" y="145">PARALLEL BRANCH B</text>
-            <text class="svg-title mono" x="279" y="164">policy_rag_audit</text>
-            <text class="svg-sub" x="279" y="181">Gemini Embeddings + PDF</text>
-          </g>
-
-          <!-- Reducer Label -->
-          <text class="svg-kicker mono" x="482" y="101" text-anchor="middle">operator.add</text>
-
-          <!-- Node 3: Synthesize -->
-          <g class="svg-node" id="nd-2" onclick="jumpToStep(2)">
-            <rect class="box" x="545" y="71" width="170" height="68" />
-            <text class="svg-kicker mono" x="559" y="92">AND-JOIN · PYDANTIC</text>
-            <text class="svg-title mono" x="559" y="111">synthesize_review</text>
-            <text class="svg-sub" x="559" y="128">Build ReviewDraft</text>
-          </g>
-
-          <!-- Node 4: HITL -->
-          <g class="svg-node" id="nd-3" onclick="jumpToStep(3)">
-            <rect class="box" x="755" y="71" width="160" height="68" />
-            <text class="svg-kicker mono" x="769" y="92">HITL SAFETY GATE</text>
-            <text class="svg-title mono" x="769" y="111">publish_review</text>
-            <text class="svg-sub" x="769" y="128">interrupt() pause</text>
-          </g>
-
-          <!-- Node 5: Persist -->
-          <g class="svg-node" id="nd-4" onclick="jumpToStep(4)">
-            <rect class="box" x="945" y="71" width="65" height="68" />
-            <text class="svg-kicker mono" x="955" y="95">STORE</text>
-            <text class="svg-title mono" x="955" y="115">SQLite</text>
-            <text class="svg-sub" x="955" y="130">Audit</text>
-          </g>
-        </svg>
-      </div>
-
-      <!-- Accessible Keyboard Stepper -->
-      <nav class="step-nav" aria-label="Execution stages">
-        <button type="button" class="step-btn" id="st-0" onclick="jumpToStep(0)">
-          <span class="step-num mono">1</span>
-          <span>Fetch PR Diff</span>
-        </button>
-        <button type="button" class="step-btn" id="st-1" onclick="jumpToStep(1)">
-          <span class="step-num mono">2</span>
-          <span>Parallel Audits</span>
-        </button>
-        <button type="button" class="step-btn" id="st-2" onclick="jumpToStep(2)">
-          <span class="step-num mono">3</span>
-          <span>Synthesize Draft</span>
-        </button>
-        <button type="button" class="step-btn" id="st-3" onclick="jumpToStep(3)">
-          <span class="step-num mono">4</span>
-          <span>HITL Approval</span>
-        </button>
-        <button type="button" class="step-btn" id="st-4" onclick="jumpToStep(4)">
-          <span class="step-num mono">5</span>
-          <span>Published Record</span>
-        </button>
-      </nav>
-    </section>
-
-    <!-- SPLIT LIVE WORKBENCH -->
-    <section class="workbench" aria-label="Interactive inspection workbench">
-      <!-- LEFT PANE: INPUT ARTIFACTS & STATE -->
-      <div class="pane">
-        <div class="pane-head">
-          <div class="subtabs" role="tablist" aria-label="Context views">
-            <button type="button" role="tab" class="subtab" id="ltab-diff" aria-selected="true" onclick="switchLeft('diff')">GitHub PR Diff</button>
-            <button type="button" role="tab" class="subtab" id="ltab-pdf" aria-selected="false" onclick="switchLeft('pdf')">Policy PDF (RAG)</button>
-            <button type="button" role="tab" class="subtab" id="ltab-state" aria-selected="false" onclick="switchLeft('state')">DevGuardState JSON</button>
-          </div>
-          <span class="mono" style="font-size:11.5px;color:var(--text-muted);" id="left-badge">Filtered via PurePosixPath</span>
-        </div>
-
-        <div class="pane-body">
-          <div id="lview-diff"></div>
-          <div id="lview-pdf" style="display:none;"></div>
-          <div id="lview-state" style="display:none;">
-            <pre class="code-frame mono" style="padding:14px;" id="state-json"></pre>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT PANE: LIVE AGENT OUTPUT & HUMAN GATE -->
-      <div class="pane">
-        <div class="pane-head">
-          <strong style="font-size:14px;" id="right-title">Stage Output</strong>
-          <span class="badge badge-src mono" id="right-actor">Python + httpx</span>
-        </div>
-        <div class="pane-body" id="right-body"></div>
-      </div>
-    </section>
-
-    <!-- BOTTOM ENGINEERING HIGHLIGHTS -->
-    <section class="tech-strip" aria-label="System engineering highlights">
-      <div class="tech-card">
-        <h3>Parallel Fan-Out + Reducer</h3>
-        <p><code class="mono">security_audit</code> and <code class="mono">policy_rag_audit</code> execute concurrently and merge safely via <code class="mono">Annotated[list[Finding], operator.add]</code>.</p>
-      </div>
-      <div class="tech-card">
-        <h3>Page-Grounded Policy RAG</h3>
-        <p>Team engineering PDFs are chunked with page metadata, embedded via <code class="mono">gemini-embedding-001</code>, and cited by exact page number.</p>
-      </div>
-      <div class="tech-card">
-        <h3>Native JSON Schema Output</h3>
-        <p>Groq <code class="mono">openai/gpt-oss-120b</code> runs with <code class="mono">method="json_schema"</code> and Pydantic v2 validation to prevent malformed reviews.</p>
-      </div>
-      <div class="tech-card">
-        <h3>Stateful HITL Checkpoints</h3>
-        <p>LangGraph <code class="mono">interrupt()</code> + <code class="mono">SqliteSaver</code> freezes execution until a human approves, edits, or rejects via <code class="mono">Command(resume=...)</code>.</p>
-      </div>
-    </section>
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Example pull request">
+      <button type="button" class="seg" id="sc-buggy" aria-pressed="true" onclick="selectScenario('buggy')"><span class="mono">#104</span> Secret + SQL injection</button>
+      <button type="button" class="seg" id="sc-clean" aria-pressed="false" onclick="selectScenario('clean')"><span class="mono">#45</span> Docs only</button>
+    </div>
+    <div class="playback">
+      <button type="button" class="btn icon-only" onclick="stepBy(-1)" id="btn-prev" aria-label="Previous step">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button type="button" class="btn primary" onclick="toggleRun()" id="btn-play">
+        <svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 19 12 7 20 7 4" fill="currentColor" stroke="none"/></svg>
+        <span id="play-label">Play</span>
+      </button>
+      <button type="button" class="btn icon-only" onclick="stepBy(1)" id="btn-next" aria-label="Next step">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button type="button" class="btn ghost" onclick="resetSim()">Reset <span class="kbd">R</span></button>
+    </div>
   </div>
 
-  <script>
-    const SCENARIOS = {
-      buggy: {
-        id: "rev-104a",
-        prLabel: "acme/payments-api#104",
-        file: "backend/db.py",
-        skipped: ["uv.lock", "frontend/dist/app.min.js"],
-        lines: [
-          { ln: 1, type: "ctx", code: "import sqlite3" },
-          { ln: 2, type: "add", flag: true, code: '+STRIPE_LIVE_KEY = "sk-live-99481a8f2c"' },
-          { ln: 3, type: "ctx", code: "" },
-          { ln: 4, type: "add", flag: false, code: "+def get_user_by_id(cursor: sqlite3.Cursor, user_id: str):" },
-          { ln: 5, type: "add", flag: true, code: '+    query = f"SELECT id, email FROM users WHERE id = {user_id}"' },
-          { ln: 6, type: "add", flag: false, code: "+    return cursor.execute(query).fetchone()" }
-        ],
-        secFindings: [
-          {
-            source: "security",
-            severity: "HIGH",
-            file_path: "backend/db.py",
-            line_hint: "line 2",
-            title: "Hardcoded live API secret in source code",
-            explanation: "A live secret key is committed directly in backend/db.py and will leak into Git history.",
-            suggested_fix: "Load STRIPE_LIVE_KEY from environment variables via os.getenv().",
-            policy_citation: null
-          },
-          {
-            source: "security",
-            severity: "HIGH",
-            file_path: "backend/db.py",
-            line_hint: "line 5",
-            title: "SQL injection via f-string query construction",
-            explanation: "Interpolating user_id directly into SQL allows arbitrary query manipulation.",
-            suggested_fix: "Use parameterized placeholders: cursor.execute('SELECT ... WHERE id = ?', (user_id,)).",
-            policy_citation: null
-          }
-        ],
-        ragFindings: [
-          {
-            source: "policy_rag",
-            severity: "HIGH",
-            file_path: "backend/db.py",
-            line_hint: "line 2",
-            title: "Violates Secrets Management Standard",
-            explanation: "Engineering policy strictly forbids committing API keys or credentials into repository files.",
-            suggested_fix: "Move secret to .env and read through backend/core/config.py.",
-            policy_citation: "eng_policy.pdf · Page 1",
-            page: 1
-          },
-          {
-            source: "policy_rag",
-            severity: "HIGH",
-            file_path: "backend/db.py",
-            line_hint: "line 5",
-            title: "Violates Database Parameterization Policy",
-            explanation: "All SQL queries must use driver-level bound parameters rather than Python f-strings.",
-            suggested_fix: "Pass parameters as a tuple to cursor.execute(sql, (user_id,)).",
-            policy_citation: "eng_policy.pdf · Page 2",
-            page: 2
-          }
-        ],
-        draft: {
-          verdict: "REQUEST_CHANGES",
-          summary: "Identified two high-severity issues in backend/db.py: a hardcoded live secret key (Page 1 policy) and an SQL injection risk via f-string formatting (Page 2 policy). Both must be fixed before merge."
-        }
-      },
-      clean: {
-        id: "e2e-parkandcharge-45",
-        prLabel: "usmanrangrez/ParkandCharge#45",
-        file: "PROJECT_OVERVIEW.md",
-        skipped: ["package-lock.json"],
-        lines: [
-          { ln: 494, type: "ctx", code: " | Method | Path                    | Auth   | Purpose      |" },
-          { ln: 495, type: "del", flag: false, code: "-| GET    | /api/v1/booking/health  | Public | Health check |" },
-          { ln: 496, type: "add", flag: false, code: "+| GET    | /health                 | Public | Health check |" }
-        ],
-        secFindings: [],
-        ragFindings: [],
-        draft: {
-          verdict: "APPROVE",
-          summary: "No security vulnerabilities or engineering policy violations were detected in PROJECT_OVERVIEW.md. Safe to merge."
-        }
-      }
-    };
+  <section class="card" aria-label="LangGraph pipeline">
+    <div class="card-head">
+      <div>
+        <h2 id="stage-headline">Fetch and filter the diff</h2>
+        <span class="sub">Click a node or a step to jump there. Arrow keys work too.</span>
+      </div>
+      <span class="status mono" id="status-pill"><span class="dot"></span><span id="status-text">rev-104a · running</span></span>
+    </div>
 
-    const POLICY_PAGES = [
-      {
-        page: 1,
-        title: "eng_policy.pdf · Page 1 — Secrets Management",
-        score: "0.84 cosine match",
-        body: "Policy 1: Never hardcode API keys, tokens, or passwords in source files. Always load secrets from environment variables managed outside version control."
-      },
-      {
-        page: 2,
-        title: "eng_policy.pdf · Page 2 — Database Safety",
-        score: "0.89 cosine match",
-        body: "Policy 2: Never build SQL queries using Python f-strings or string concatenation. Always use parameterized queries (?) to prevent SQL injection."
-      }
-    ];
+    <div class="graph">
+      <svg viewBox="0 0 1060 210" role="img" aria-label="fetch_pr_diff fans out to security_audit and policy_rag_audit, which join in synthesize_review, pause at publish_review for a human, then save to SQLite">
+        <path class="edge" d="M 185 105 C 225 105, 225 52, 265 52" />
+        <path class="edge" d="M 185 105 C 225 105, 225 158, 265 158" />
+        <path class="edge" d="M 465 52 C 505 52, 505 105, 545 105" />
+        <path class="edge" d="M 465 158 C 505 158, 505 105, 545 105" />
+        <path class="edge" d="M 715 105 L 755 105" />
+        <path class="edge" d="M 915 105 L 950 105" />
 
-    let currentScenario = "buggy";
-    let step = 0;
-    let timer = null;
-    let leftTab = "diff";
-    let highlightedPdfPage = null;
-    let editMode = false;
-    let humanDecision = null;
-    let customDraft = null;
+        <path class="edge-run" id="ed-1a" d="M 185 105 C 225 105, 225 52, 265 52" />
+        <path class="edge-run" id="ed-1b" d="M 185 105 C 225 105, 225 158, 265 158" />
+        <path class="edge-run" id="ed-2a" d="M 465 52 C 505 52, 505 105, 545 105" />
+        <path class="edge-run" id="ed-2b" d="M 465 158 C 505 158, 505 105, 545 105" />
+        <path class="edge-run" id="ed-3" d="M 715 105 L 755 105" />
+        <path class="edge-run" id="ed-4" d="M 915 105 L 950 105" />
 
-    function selectScenario(key) {
-      stopAuto();
-      currentScenario = key;
-      step = 0;
-      humanDecision = null;
-      customDraft = null;
-      editMode = false;
-      highlightedPdfPage = null;
-      document.getElementById("sc-buggy").setAttribute("aria-pressed", String(key === "buggy"));
-      document.getElementById("sc-clean").setAttribute("aria-pressed", String(key === "clean"));
-      renderAll();
-    }
+        <g class="node" id="nd-0" onclick="jumpToStep(0)">
+          <rect x="15" y="71" width="170" height="68" rx="8" />
+          <text class="n-kicker" x="29" y="92">httpx</text>
+          <text class="n-title" x="29" y="112">fetch_pr_diff</text>
+          <text class="n-sub" x="29" y="128">drops lockfiles, min.js</text>
+          <path class="tick" d="M166 84l4 4 7-8" />
+        </g>
+        <g class="node" id="nd-1a" onclick="jumpToStep(1)">
+          <rect x="265" y="18" width="200" height="68" rx="8" />
+          <text class="n-kicker" x="279" y="39">branch a</text>
+          <text class="n-title" x="279" y="59">security_audit</text>
+          <text class="n-sub" x="279" y="75">Groq, JSON Schema output</text>
+          <path class="tick" d="M446 31l4 4 7-8" />
+        </g>
+        <g class="node" id="nd-1b" onclick="jumpToStep(1)">
+          <rect x="265" y="124" width="200" height="68" rx="8" />
+          <text class="n-kicker" x="279" y="145">branch b</text>
+          <text class="n-title" x="279" y="165">policy_rag_audit</text>
+          <text class="n-sub" x="279" y="181">Gemini embeddings over PDF</text>
+          <path class="tick" d="M446 137l4 4 7-8" />
+        </g>
+        <g class="node" id="nd-2" onclick="jumpToStep(2)">
+          <rect x="545" y="71" width="170" height="68" rx="8" />
+          <text class="n-kicker" x="559" y="92">and-join</text>
+          <text class="n-title" x="559" y="112">synthesize_review</text>
+          <text class="n-sub" x="559" y="128">Pydantic ReviewDraft</text>
+          <path class="tick" d="M696 84l4 4 7-8" />
+        </g>
+        <g class="node" id="nd-3" onclick="jumpToStep(3)">
+          <rect x="755" y="71" width="160" height="68" rx="8" />
+          <text class="n-kicker" x="769" y="92">interrupt()</text>
+          <text class="n-title" x="769" y="112">publish_review</text>
+          <text class="n-sub" x="769" y="128">waits for a person</text>
+          <path class="tick" d="M896 84l4 4 7-8" />
+        </g>
+        <g class="node" id="nd-4" onclick="jumpToStep(4)">
+          <rect x="950" y="71" width="95" height="68" rx="8" />
+          <text class="n-kicker" x="963" y="92">store</text>
+          <text class="n-title" x="963" y="112">SQLite</text>
+          <text class="n-sub" x="963" y="128">audit trail</text>
+        </g>
+      </svg>
+    </div>
 
-    function jumpToStep(target) {
-      stopAuto();
-      if (target === 4 && !humanDecision) {
-        humanDecision = "approve";
-      }
-      step = Math.max(0, Math.min(4, target));
-      renderAll();
-    }
+    <nav class="steps" aria-label="Pipeline steps">
+      <button type="button" class="step" id="st-0" onclick="jumpToStep(0)"><span class="n">01</span><span class="l">Fetch diff</span></button>
+      <button type="button" class="step" id="st-1" onclick="jumpToStep(1)"><span class="n">02</span><span class="l">Parallel audits</span></button>
+      <button type="button" class="step" id="st-2" onclick="jumpToStep(2)"><span class="n">03</span><span class="l">Draft review</span></button>
+      <button type="button" class="step" id="st-3" onclick="jumpToStep(3)"><span class="n">04</span><span class="l">Human approval</span></button>
+      <button type="button" class="step" id="st-4" onclick="jumpToStep(4)"><span class="n">05</span><span class="l">Saved</span></button>
+    </nav>
+  </section>
 
-    function stepBy(delta) {
-      stopAuto();
-      const next = step + delta;
-      if (next < 0 || next > 4) return;
-      if (next === 4 && !humanDecision) {
-        humanDecision = "approve";
-      }
-      step = next;
-      renderAll();
-    }
-
-    function resetSim() {
-      stopAuto();
-      step = 0;
-      humanDecision = null;
-      customDraft = null;
-      editMode = false;
-      highlightedPdfPage = null;
-      leftTab = "diff";
-      renderAll();
-    }
-
-    function stopAuto() {
-      if (timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-      document.getElementById("play-label").textContent = "Run Live Flow";
-      document.getElementById("play-icon").innerHTML = '<polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/>';
-    }
-
-    function toggleRun() {
-      if (timer) {
-        stopAuto();
-        return;
-      }
-      if (step >= 3) {
-        step = 0;
-        humanDecision = null;
-        customDraft = null;
-        editMode = false;
-      }
-      document.getElementById("play-label").textContent = "Pause";
-      document.getElementById("play-icon").innerHTML = '<rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none"/>';
-      renderAll();
-
-      timer = setInterval(() => {
-        if (step < 3) {
-          step += 1;
-          renderAll();
-          if (step === 3) {
-            stopAuto();
-          }
-        } else {
-          stopAuto();
-        }
-      }, 1500);
-    }
-
-    function switchLeft(tab, pdfPage = null) {
-      leftTab = tab;
-      if (pdfPage !== null) highlightedPdfPage = pdfPage;
-      ["diff", "pdf", "state"].forEach(k => {
-        document.getElementById(`ltab-${k}`).setAttribute("aria-selected", String(k === tab));
-        document.getElementById(`lview-${k}`).style.display = k === tab ? "block" : "none";
-      });
-      renderLeft();
-    }
-
-    function applyDecision(action) {
-      if (action === "edit-open") {
-        editMode = true;
-        renderRight();
-        return;
-      }
-      if (action === "edit-save") {
-        const v = document.getElementById("edit-verdict").value;
-        const s = document.getElementById("edit-summary").value.trim();
-        const sc = SCENARIOS[currentScenario];
-        customDraft = {
-          verdict: v,
-          summary: s || sc.draft.summary
-        };
-        humanDecision = "edit";
-        editMode = false;
-        step = 4;
-        renderAll();
-        return;
-      }
-      humanDecision = action;
-      editMode = false;
-      step = 4;
-      renderAll();
-    }
-
-    function buildStateSnapshot() {
-      const sc = SCENARIOS[currentScenario];
-      const allFindings = [...sc.secFindings, ...sc.ragFindings];
-      const activeDraft = customDraft || sc.draft;
-
-      const state = {
-        pr_url: `https://github.com/${sc.prLabel.replace("#", "/pull/")}`,
-        policy_id: "eng-v1"
-      };
-      if (step >= 0) {
-        state.diff_text = `### File: ${sc.file} (${sc.lines.length} lines kept, ${sc.skipped.length} noisy files ignored)`;
-      }
-      if (step >= 1) {
-        state.findings = allFindings.map(f => ({
-          source: f.source,
-          severity: f.severity,
-          line_hint: f.line_hint,
-          title: f.title,
-          policy_citation: f.policy_citation
-        }));
-      }
-      if (step >= 2) {
-        state.draft = {
-          verdict: activeDraft.verdict,
-          summary: activeDraft.summary,
-          findings_count: allFindings.length
-        };
-      }
-      if (step === 3) {
-        state.__interrupt__ = "PAUSED at publish_review — awaiting Command(resume=...)";
-      }
-      if (step === 4) {
-        state.human_decision = humanDecision;
-        state.published_result = humanDecision === "reject"
-          ? `rejected:${sc.id}`
-          : `saved_to_sqlite:${sc.id}`;
-      }
-      return state;
-    }
-
-    function renderDag() {
-      const sc = SCENARIOS[currentScenario];
-      const headlines = [
-        "Step 1 · Fetch & Filter GitHub PR Diff",
-        "Step 2 · Parallel Security + Policy RAG Audits",
-        "Step 3 · Explicit AND-Join Synthesizes ReviewDraft",
-        "Step 4 · HITL Gate Paused at interrupt() — Choose Below",
-        "Step 5 · Resumed via Command & Recorded in SQLite"
-      ];
-      document.getElementById("stage-headline").textContent = headlines[step];
-
-      const pill = document.getElementById("status-pill");
-      const stText = document.getElementById("status-text");
-      pill.className = "status-pill mono";
-      if (step === 3) {
-        pill.classList.add("paused");
-        stText.textContent = `thread_id: ${sc.id} · PAUSED (interrupt)`;
-      } else if (step === 4) {
-        pill.classList.add("done");
-        stText.textContent = `thread_id: ${sc.id} · ${humanDecision.toUpperCase()}`;
-      } else {
-        stText.textContent = `thread_id: ${sc.id} · running`;
-      }
-
-      const mapNodes = [
-        { id: "nd-0", at: 0 },
-        { id: "nd-1a", at: 1 },
-        { id: "nd-1b", at: 1 },
-        { id: "nd-2", at: 2 },
-        { id: "nd-3", at: 3 },
-        { id: "nd-4", at: 4 }
-      ];
-      mapNodes.forEach(n => {
-        const el = document.getElementById(n.id);
-        el.classList.remove("active", "paused-node", "completed");
-        if (step === n.at) {
-          el.classList.add(step === 3 ? "paused-node" : "active");
-        } else if (step > n.at) {
-          el.classList.add("completed");
-        }
-      });
-
-      const edges = [
-        { id: "ed-1a", at: 1 },
-        { id: "ed-1b", at: 1 },
-        { id: "ed-2a", at: 2 },
-        { id: "ed-2b", at: 2 },
-        { id: "ed-3", at: 3 },
-        { id: "ed-4", at: 4 }
-      ];
-      edges.forEach(e => {
-        const el = document.getElementById(e.id);
-        el.classList.remove("on", "done-edge");
-        if (step === e.at) el.classList.add("on");
-        else if (step > e.at) el.classList.add("done-edge");
-      });
-
-      for (let i = 0; i < 5; i++) {
-        const btn = document.getElementById(`st-${i}`);
-        if (i === step) btn.setAttribute("aria-current", "step");
-        else btn.removeAttribute("aria-current");
-      }
-
-      document.getElementById("btn-prev").disabled = step === 0;
-      document.getElementById("btn-next").disabled = step === 4;
-    }
-
-    function renderLeft() {
-      const sc = SCENARIOS[currentScenario];
-      const flagActive = step >= 1;
-
-      const diffHtml = `
-        <div class="diff-meta mono">
-          <span><strong>${sc.prLabel}</strong> · ${sc.file}</span>
-          <span>Filtered out: ${sc.skipped.join(", ")}</span>
+  <section class="bench" aria-label="Inspector">
+    <div class="card">
+      <div class="card-head">
+        <div class="tabs" role="tablist" aria-label="Inputs">
+          <button type="button" role="tab" class="tab" id="ltab-diff" aria-selected="true" onclick="switchLeft('diff')">Diff</button>
+          <button type="button" role="tab" class="tab" id="ltab-pdf" aria-selected="false" onclick="switchLeft('pdf')">Policy PDF</button>
+          <button type="button" role="tab" class="tab" id="ltab-state" aria-selected="false" onclick="switchLeft('state')">Graph state</button>
         </div>
-        <div class="code-frame mono">
-          ${sc.lines.map(l => {
-            let cls = "diff-line";
-            if (l.type === "add") cls += " diff-add";
-            if (l.type === "del") cls += " diff-del";
-            if (flagActive && l.flag) cls = "diff-line diff-flagged";
-            return `<div class="${cls}"><span class="diff-ln">${l.ln}</span><span>${escapeHtml(l.code)}</span></div>`;
-          }).join("")}
-        </div>
-      `;
-      document.getElementById("lview-diff").innerHTML = diffHtml;
+      </div>
+      <div class="body">
+        <div id="lview-diff"></div>
+        <div id="lview-pdf" hidden></div>
+        <div id="lview-state" hidden><pre class="code" id="state-json"></pre></div>
+      </div>
+    </div>
 
-      const ragActive = step >= 1 && currentScenario === "buggy";
-      document.getElementById("lview-pdf").innerHTML = POLICY_PAGES.map(p => {
-        const isMatch = ragActive || highlightedPdfPage === p.page;
-        return `
-          <div class="pdf-page ${isMatch ? 'matched' : ''}">
-            <div class="pdf-head mono">
-              <span>${p.title}</span>
-              <span>${ragActive ? p.score : 'Indexed in eng-v1.json'}</span>
-            </div>
-            <p style="font-size:13.5px;color:var(--text-secondary);">${p.body}</p>
-          </div>
-        `;
-      }).join("");
+    <div class="card">
+      <div class="card-head">
+        <h2 id="right-title">Output</h2>
+        <span class="tag" id="right-actor">httpx</span>
+      </div>
+      <div class="body" id="right-body"></div>
+    </div>
+  </section>
 
-      document.getElementById("state-json").textContent = JSON.stringify(buildStateSnapshot(), null, 2);
-    }
+  <section class="notes" aria-label="How it is built">
+    <div class="note">
+      <h3>Parallel branches, one list</h3>
+      <p>Both audits write to <code>findings</code> in the same step. The field is <code>Annotated[list[Finding], operator.add]</code>, so the results are appended instead of overwriting each other.</p>
+    </div>
+    <div class="note">
+      <h3>Citations with page numbers</h3>
+      <p>Policy PDFs are split by page, embedded with <code>gemini-embedding-001</code>, and every policy finding points to the page it came from.</p>
+    </div>
+    <div class="note">
+      <h3>Typed LLM output</h3>
+      <p>Groq runs with <code>method="json_schema"</code> and the result is validated by Pydantic v2, so a malformed review fails loudly instead of slipping through.</p>
+    </div>
+    <div class="note">
+      <h3>A human has the last word</h3>
+      <p><code>interrupt()</code> stops the graph and a checkpointer saves its state. It only continues when a reviewer sends <code>Command(resume=...)</code>.</p>
+    </div>
+  </section>
 
-    function renderFindingCard(f) {
-      const citeBtn = f.policy_citation
-        ? `<button type="button" class="cite-btn mono" onclick="switchLeft('pdf', ${f.page || 1})">View ${f.policy_citation}</button>`
-        : `<span class="mono" style="font-size:11.5px;color:var(--text-muted);">OWASP Security Check</span>`;
+  <footer>
+    <span>Built by Usman Rangrez</span>
+    <span><a href="https://github.com/usmanrangrez/DevGuard" target="_blank" rel="noopener noreferrer">github.com/usmanrangrez/DevGuard</a></span>
+  </footer>
+</div>
 
-      return `
-        <div class="finding-card">
-          <div class="finding-top">
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span class="badge badge-high mono">${f.severity}</span>
-              <span class="badge badge-src mono">${f.source}</span>
-              <span class="mono" style="font-size:12px;color:var(--text-muted);">${f.file_path} · ${f.line_hint}</span>
-            </div>
-            ${citeBtn}
-          </div>
-          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${escapeHtml(f.title)}</div>
-          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;">${escapeHtml(f.explanation)}</p>
-          <div class="mono" style="font-size:12px;color:var(--accent);">Fix: ${escapeHtml(f.suggested_fix)}</div>
-        </div>
-      `;
-    }
-
-    function renderRight() {
-      const sc = SCENARIOS[currentScenario];
-      const allFindings = [...sc.secFindings, ...sc.ragFindings];
-      const activeDraft = customDraft || sc.draft;
-      const titleEl = document.getElementById("right-title");
-      const actorEl = document.getElementById("right-actor");
-      const bodyEl = document.getElementById("right-body");
-
-      if (step === 0) {
-        titleEl.textContent = "1. Clean Unified Diff Extracted";
-        actorEl.textContent = "github_service.py · httpx + urlparse";
-        bodyEl.innerHTML = `
-          <div class="finding-card">
-            <div style="font-weight:700;margin-bottom:6px;">GitHub REST API Payload Filtered</div>
-            <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">
-              Validated <code class="mono">https://github.com</code> host via <code class="mono">urllib.parse.urlparse</code>, stripped
-              <strong>${sc.skipped.length}</strong> non-reviewable lock/minified file(s), and kept <strong>${sc.file}</strong> so LLM tokens stay focused on real code changes.
-            </p>
-            <button type="button" class="btn btn-run" onclick="stepBy(1)">Run Parallel Audits →</button>
-          </div>
-        `;
-      } else if (step === 1) {
-        titleEl.textContent = `2. Parallel Findings Merged (${allFindings.length})`;
-        actorEl.textContent = "Groq LLM + Gemini Embeddings · operator.add";
-        if (allFindings.length === 0) {
-          bodyEl.innerHTML = `
-            <div class="finding-card">
-              <span class="badge badge-approve mono" style="margin-bottom:8px;">0 FINDINGS</span>
-              <div style="font-weight:700;margin-bottom:4px;">Both Parallel Auditors Passed</div>
-              <p style="font-size:13.5px;color:var(--text-secondary);"> Neither <code class="mono">security_audit</code> nor <code class="mono">policy_rag_audit</code> detected violations in ${sc.file}.</p>
-            </div>
-          `;
-        } else {
-          bodyEl.innerHTML = `
-            <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
-              Both branches wrote to <code class="mono">state["findings"]</code> in the same superstep without conflict. Click any policy citation to inspect the retrieved PDF page:
-            </p>
-            ${allFindings.map(renderFindingCard).join("")}
-          `;
-        }
-      } else if (step === 2) {
-        titleEl.textContent = "3. Synthesized ReviewDraft (AND-Join)";
-        actorEl.textContent = "Groq · with_structured_output(json_schema)";
-        const isApprove = sc.draft.verdict === "APPROVE";
-        bodyEl.innerHTML = `
-          <div class="finding-card">
-            <div class="finding-top">
-              <span class="badge ${isApprove ? 'badge-approve' : 'badge-high'} mono">${sc.draft.verdict}</span>
-              <span class="mono" style="font-size:12px;color:var(--text-muted);">Pydantic ReviewDraft Validated</span>
-            </div>
-            <p style="font-size:14px;margin:8px 0 12px;">${escapeHtml(sc.draft.summary)}</p>
-            <button type="button" class="btn btn-amber" onclick="stepBy(1)">Proceed to HITL Gate →</button>
-          </div>
-        `;
-      } else if (step === 3) {
-        titleEl.textContent = "4. Graph Frozen at interrupt() — Your Decision";
-        actorEl.textContent = "LangGraph HITL + SqliteSaver";
-        const isApprove = activeDraft.verdict === "APPROVE";
-        bodyEl.innerHTML = `
-          <div class="finding-card" style="margin-bottom:0;">
-            <div class="finding-top">
-              <span class="badge ${isApprove ? 'badge-approve' : 'badge-high'} mono">DRAFT: ${activeDraft.verdict}</span>
-              <span class="mono" style="font-size:12px;color:var(--text-muted);">SQLite published_reviews: None (uncommitted)</span>
-            </div>
-            <p style="font-size:13.5px;color:var(--text-secondary);">${escapeHtml(activeDraft.summary)}</p>
-          </div>
-
-          <div class="hitl-box">
-            <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Human-in-the-Loop Approval Required</div>
-            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">
-              Execution is paused at <code class="mono">interrupt()</code>. Choose an action to send <code class="mono">Command(resume=...)</code>:
-            </p>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" class="btn btn-run" onclick="applyDecision('approve')">Approve &amp; Save</button>
-              <button type="button" class="btn btn-amber" onclick="applyDecision('edit-open')">Edit Draft</button>
-              <button type="button" class="btn btn-danger" onclick="applyDecision('reject')">Reject Draft</button>
-            </div>
-
-            ${editMode ? `
-              <div class="edit-panel">
-                <div>
-                  <label class="field-label" for="edit-verdict">Override Verdict</label>
-                  <select id="edit-verdict" class="input-ctrl mono">
-                    <option value="REQUEST_CHANGES" ${activeDraft.verdict === 'REQUEST_CHANGES' ? 'selected' : ''}>REQUEST_CHANGES</option>
-                    <option value="COMMENT" ${activeDraft.verdict === 'COMMENT' ? 'selected' : ''}>COMMENT</option>
-                    <option value="APPROVE" ${activeDraft.verdict === 'APPROVE' ? 'selected' : ''}>APPROVE</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="field-label" for="edit-summary">Edit Summary</label>
-                  <textarea id="edit-summary" rows="3" class="input-ctrl">${escapeHtml(activeDraft.summary)}</textarea>
-                </div>
-                <div>
-                  <button type="button" class="btn btn-run" onclick="applyDecision('edit-save')">Resume with Edited Draft</button>
-                </div>
-              </div>
-            ` : ""}
-          </div>
-        `;
-      } else if (step === 4) {
-        titleEl.textContent = "5. Checkpoint Resumed & Audit Persisted";
-        actorEl.textContent = "review_store.py · SQLite UTC Record";
-        const resultStr = humanDecision === "reject"
-          ? `rejected:${sc.id}`
-          : humanDecision === "edit"
-            ? `saved_edited_to_sqlite:${sc.id}`
-            : `saved_to_sqlite:${sc.id}`;
-
-        bodyEl.innerHTML = `
-          <div class="finding-card">
-            <div class="finding-top">
-              <span class="badge ${humanDecision === 'reject' ? 'badge-high' : 'badge-approve'} mono">DECISION: ${humanDecision.toUpperCase()}</span>
-              <span class="mono" style="font-size:12px;color:var(--text-muted);">Final Verdict: ${activeDraft.verdict}</span>
-            </div>
-            <p style="font-size:13.5px;color:var(--text-secondary);margin:8px 0 10px;">${escapeHtml(activeDraft.summary)}</p>
-            <pre class="code-frame mono" style="padding:10px;margin-bottom:12px;">thread_id: "${sc.id}"
-human_decision: "${humanDecision}"
-published_result: "${resultStr}"
-table: "published_reviews" (SQLite)</pre>
-            <button type="button" class="btn" onclick="jumpToStep(3)">← Try a Different HITL Decision</button>
-          </div>
-        `;
+<script>
+  const SCENARIOS = {
+    buggy: {
+      id: "rev-104a",
+      prLabel: "acme/payments-api#104",
+      file: "backend/db.py",
+      skipped: ["uv.lock", "frontend/dist/app.min.js"],
+      lines: [
+        { ln: 1, type: "ctx", code: " import sqlite3" },
+        { ln: 2, type: "add", flag: true, code: '+STRIPE_LIVE_KEY = "sk-live-99481a8f2c"' },
+        { ln: 3, type: "ctx", code: "" },
+        { ln: 4, type: "add", flag: false, code: "+def get_user_by_id(cursor: sqlite3.Cursor, user_id: str):" },
+        { ln: 5, type: "add", flag: true, code: '+    query = f"SELECT id, email FROM users WHERE id = {user_id}"' },
+        { ln: 6, type: "add", flag: false, code: "+    return cursor.execute(query).fetchone()" }
+      ],
+      secFindings: [
+        { source: "security", severity: "HIGH", file_path: "backend/db.py", line_hint: "line 2",
+          title: "Live API key committed to the repo",
+          explanation: "The Stripe key sits in backend/db.py, so it ends up in Git history for anyone with read access.",
+          suggested_fix: "Read STRIPE_LIVE_KEY from the environment with os.getenv().", policy_citation: null },
+        { source: "security", severity: "HIGH", file_path: "backend/db.py", line_hint: "line 5",
+          title: "SQL injection through an f-string",
+          explanation: "user_id goes straight into the SQL string, so a crafted value can change the query.",
+          suggested_fix: "cursor.execute('SELECT ... WHERE id = ?', (user_id,))", policy_citation: null }
+      ],
+      ragFindings: [
+        { source: "policy", severity: "HIGH", file_path: "backend/db.py", line_hint: "line 2",
+          title: "Breaks the secrets policy",
+          explanation: "The engineering policy forbids keys or credentials in repository files.",
+          suggested_fix: "Move the key to .env and load it in backend/core/config.py.",
+          policy_citation: "eng_policy.pdf, p. 1", page: 1 },
+        { source: "policy", severity: "HIGH", file_path: "backend/db.py", line_hint: "line 5",
+          title: "Breaks the database policy",
+          explanation: "Queries must use bound parameters, not Python f-strings.",
+          suggested_fix: "Pass parameters as a tuple: cursor.execute(sql, (user_id,)).",
+          policy_citation: "eng_policy.pdf, p. 2", page: 2 }
+      ],
+      draft: {
+        verdict: "REQUEST_CHANGES",
+        summary: "Two high-severity issues in backend/db.py: a live secret key in the source (policy p. 1) and a SQL query built with an f-string (policy p. 2). Fix both before merging."
       }
+    },
+    clean: {
+      id: "e2e-parkandcharge-45",
+      prLabel: "usmanrangrez/ParkandCharge#45",
+      file: "PROJECT_OVERVIEW.md",
+      skipped: ["package-lock.json"],
+      lines: [
+        { ln: 494, type: "ctx", code: " | Method | Path                    | Auth   | Purpose      |" },
+        { ln: 495, type: "del", flag: false, code: "-| GET    | /api/v1/booking/health  | Public | Health check |" },
+        { ln: 496, type: "add", flag: false, code: "+| GET    | /health                 | Public | Health check |" }
+      ],
+      secFindings: [],
+      ragFindings: [],
+      draft: { verdict: "APPROVE", summary: "No security or policy issues in PROJECT_OVERVIEW.md. Safe to merge." }
     }
+  };
 
-    function renderAll() {
-      renderDag();
-      renderLeft();
-      renderRight();
-    }
+  const POLICY_PAGES = [
+    { page: 1, title: "Page 1 · Secrets management", score: "0.84 cosine",
+      body: "Never hardcode API keys, tokens or passwords in source files. Load secrets from environment variables managed outside version control." },
+    { page: 2, title: "Page 2 · Database safety", score: "0.89 cosine",
+      body: "Never build SQL queries with f-strings or string concatenation. Use parameterized queries (?) to prevent SQL injection." }
+  ];
 
-    function toggleTheme() {
-      const root = document.documentElement;
-      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      document.getElementById("theme-label").textContent = next === "dark" ? "Light Theme" : "Dark Theme";
-      document.getElementById("theme-icon").innerHTML = next === "dark"
-        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
-        : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
-    }
+  const HEADLINES = [
+    "Fetch and filter the diff",
+    "Run both audits in parallel",
+    "Merge the findings into one draft",
+    "Paused: waiting for a human",
+    "Decision saved"
+  ];
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+  let currentScenario = "buggy", step = 0, timer = null, leftTab = "diff",
+      highlightedPdfPage = null, editMode = false, humanDecision = null, customDraft = null;
 
+  const $ = id => document.getElementById(id);
+
+  function selectScenario(key) {
+    stopAuto();
+    currentScenario = key; step = 0; humanDecision = null; customDraft = null; editMode = false; highlightedPdfPage = null;
+    $("sc-buggy").setAttribute("aria-pressed", String(key === "buggy"));
+    $("sc-clean").setAttribute("aria-pressed", String(key === "clean"));
     renderAll();
-  </script>
+  }
+  function jumpToStep(t) {
+    stopAuto();
+    if (t === 4 && !humanDecision) humanDecision = "approve";
+    step = Math.max(0, Math.min(4, t));
+    renderAll();
+  }
+  function stepBy(d) {
+    stopAuto();
+    const n = step + d;
+    if (n < 0 || n > 4) return;
+    if (n === 4 && !humanDecision) humanDecision = "approve";
+    step = n; renderAll();
+  }
+  function resetSim() {
+    stopAuto();
+    step = 0; humanDecision = null; customDraft = null; editMode = false; highlightedPdfPage = null;
+    switchLeft("diff");
+    renderAll();
+  }
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    $("play-label").textContent = "Play";
+    $("play-icon").innerHTML = '<polygon points="7 4 19 12 7 20 7 4" fill="currentColor" stroke="none"/>';
+  }
+  function toggleRun() {
+    if (timer) { stopAuto(); return; }
+    if (step >= 3) { step = 0; humanDecision = null; customDraft = null; editMode = false; }
+    $("play-label").textContent = "Pause";
+    $("play-icon").innerHTML = '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>';
+    renderAll();
+    timer = setInterval(() => {
+      if (step < 3) { step++; renderAll(); if (step === 3) stopAuto(); } else stopAuto();
+    }, 1500);
+  }
+  function switchLeft(tab, pdfPage = null) {
+    leftTab = tab;
+    if (pdfPage !== null) highlightedPdfPage = pdfPage;
+    ["diff", "pdf", "state"].forEach(k => {
+      $(`ltab-${k}`).setAttribute("aria-selected", String(k === tab));
+      $(`lview-${k}`).hidden = k !== tab;
+    });
+    renderLeft();
+  }
+  function applyDecision(action) {
+    if (action === "edit-open") { editMode = true; renderRight(); $("edit-summary")?.focus(); return; }
+    if (action === "edit-save") {
+      const sc = SCENARIOS[currentScenario];
+      customDraft = { verdict: $("edit-verdict").value, summary: $("edit-summary").value.trim() || sc.draft.summary };
+      humanDecision = "edit"; editMode = false; step = 4; renderAll(); return;
+    }
+    humanDecision = action; editMode = false; step = 4; renderAll();
+  }
+
+  function buildStateSnapshot() {
+    const sc = SCENARIOS[currentScenario];
+    const all = [...sc.secFindings, ...sc.ragFindings];
+    const d = customDraft || sc.draft;
+    const s = { pr_url: `https://github.com/${sc.prLabel.replace("#", "/pull/")}`, policy_id: "eng-v1",
+      diff_text: `### File: ${sc.file} (${sc.lines.length} lines kept, ${sc.skipped.length} noisy files ignored)` };
+    if (step >= 1) s.findings = all.map(f => ({ source: f.source, severity: f.severity, line_hint: f.line_hint, title: f.title, policy_citation: f.policy_citation }));
+    if (step >= 2) s.draft = { verdict: d.verdict, summary: d.summary, findings_count: all.length };
+    if (step === 3) s.__interrupt__ = "paused at publish_review, waiting for Command(resume=...)";
+    if (step === 4) { s.human_decision = humanDecision; s.published_result = humanDecision === "reject" ? `rejected:${sc.id}` : `saved_to_sqlite:${sc.id}`; }
+    return s;
+  }
+
+  function renderGraph() {
+    const sc = SCENARIOS[currentScenario];
+    $("stage-headline").textContent = HEADLINES[step];
+    const pill = $("status-pill"), txt = $("status-text");
+    pill.className = "status mono";
+    if (step === 3) { pill.classList.add("paused"); txt.textContent = `${sc.id} · paused`; }
+    else if (step === 4) { pill.classList.add("done"); txt.textContent = `${sc.id} · ${humanDecision}`; }
+    else txt.textContent = `${sc.id} · running`;
+
+    [["nd-0",0],["nd-1a",1],["nd-1b",1],["nd-2",2],["nd-3",3],["nd-4",4]].forEach(([id, at]) => {
+      const el = $(id); el.classList.remove("active", "paused-node", "completed");
+      if (step === at) el.classList.add(step === 3 ? "paused-node" : "active");
+      else if (step > at) el.classList.add("completed");
+    });
+    [["ed-1a",1],["ed-1b",1],["ed-2a",2],["ed-2b",2],["ed-3",3],["ed-4",4]].forEach(([id, at]) => {
+      const el = $(id); el.classList.remove("on", "done-edge");
+      if (step === at) el.classList.add("on"); else if (step > at) el.classList.add("done-edge");
+    });
+    for (let i = 0; i < 5; i++) {
+      const b = $(`st-${i}`);
+      i === step ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current");
+    }
+    $("btn-prev").disabled = step === 0;
+    $("btn-next").disabled = step === 4;
+  }
+
+  function renderLeft() {
+    const sc = SCENARIOS[currentScenario];
+    const flagged = step >= 1;
+    $("lview-diff").innerHTML = `
+      <div class="meta"><span><strong class="mono">${sc.prLabel}</strong> · <span class="mono">${sc.file}</span></span>
+      <span>skipped: <span class="mono">${sc.skipped.join(", ")}</span></span></div>
+      <div class="code mono">${sc.lines.map(l => {
+        let c = "dl";
+        if (l.type === "add") c += " add";
+        if (l.type === "del") c += " del";
+        if (flagged && l.flag) c = "dl flag";
+        return `<div class="${c}"><span class="ln">${l.ln}</span><span>${esc(l.code)}</span></div>`;
+      }).join("")}</div>`;
+
+    const rag = step >= 1 && currentScenario === "buggy";
+    $("lview-pdf").innerHTML = POLICY_PAGES.map(p => `
+      <div class="page ${rag || highlightedPdfPage === p.page ? "matched" : ""}">
+        <div class="page-head"><b>eng_policy.pdf · ${p.title}</b><span class="mono">${rag ? p.score : "indexed"}</span></div>
+        <p>${p.body}</p>
+      </div>`).join("");
+
+    $("state-json").textContent = JSON.stringify(buildStateSnapshot(), null, 2);
+  }
+
+  function findingCard(f) {
+    const cite = f.policy_citation
+      ? `<button type="button" class="link-btn" onclick="switchLeft('pdf', ${f.page || 1})">${f.policy_citation} →</button>`
+      : `<span class="loc">OWASP check</span>`;
+    return `
+      <div class="item">
+        <div class="row">
+          <div class="tags"><span class="tag high">${f.severity.toLowerCase()}</span><span class="tag">${f.source}</span><span class="loc mono">${f.file_path}:${f.line_hint.replace("line ", "")}</span></div>
+          ${cite}
+        </div>
+        <h3>${esc(f.title)}</h3>
+        <p>${esc(f.explanation)}</p>
+        <div class="fix"><span>Fix:</span> <span class="mono">${esc(f.suggested_fix)}</span></div>
+      </div>`;
+  }
+
+  function renderRight() {
+    const sc = SCENARIOS[currentScenario];
+    const all = [...sc.secFindings, ...sc.ragFindings];
+    const d = customDraft || sc.draft;
+    const T = $("right-title"), A = $("right-actor"), B = $("right-body");
+
+    if (step === 0) {
+      T.textContent = "Diff ready"; A.textContent = "github_service.py";
+      B.innerHTML = `
+        <div class="item">
+          <p>Checked that the URL points to <code>github.com</code>, fetched the PR through the REST API, and dropped ${sc.skipped.length} file(s) nobody reviews by hand (lockfiles, minified bundles). What's left is <code>${sc.file}</code>, so the model only reads real changes.</p>
+          <div class="actions" style="margin-top:12px"><button type="button" class="btn primary" onclick="stepBy(1)">Run the audits</button></div>
+        </div>`;
+    } else if (step === 1) {
+      T.textContent = all.length ? `${all.length} findings` : "No findings"; A.textContent = "operator.add";
+      B.innerHTML = all.length === 0
+        ? `<div class="item"><div class="tags"><span class="tag pass">0 findings</span></div><h3>Both audits passed</h3><p>Neither <code>security_audit</code> nor <code>policy_rag_audit</code> found anything in ${sc.file}.</p></div>`
+        : `<p class="hint">Both branches wrote to <code>findings</code> in the same step. Click a citation to open the PDF page it came from.</p>${all.map(findingCard).join("")}`;
+    } else if (step === 2) {
+      T.textContent = "Draft review"; A.textContent = "json_schema";
+      const ok = sc.draft.verdict === "APPROVE";
+      B.innerHTML = `
+        <div class="item">
+          <div class="row"><span class="tag ${ok ? "pass" : "high"}">${sc.draft.verdict}</span><span class="loc">validated by Pydantic</span></div>
+          <p style="margin:10px 0 12px;color:var(--fg)">${esc(sc.draft.summary)}</p>
+          <button type="button" class="btn" onclick="stepBy(1)">Send for approval</button>
+        </div>`;
+    } else if (step === 3) {
+      T.textContent = "Your decision"; A.textContent = "interrupt()";
+      const ok = d.verdict === "APPROVE";
+      B.innerHTML = `
+        <div class="item">
+          <div class="row"><span class="tag ${ok ? "pass" : "high"}">${d.verdict}</span><span class="loc">not published yet</span></div>
+          <p style="margin-top:8px">${esc(d.summary)}</p>
+        </div>
+        <div class="gate">
+          <h3>The graph is paused</h3>
+          <p>Nothing gets posted until you pick one. Your choice is sent back as <code>Command(resume=...)</code>.</p>
+          <div class="actions">
+            <button type="button" class="btn ok" onclick="applyDecision('approve')">Approve</button>
+            <button type="button" class="btn warn" onclick="applyDecision('edit-open')">Edit</button>
+            <button type="button" class="btn bad" onclick="applyDecision('reject')">Reject</button>
+          </div>
+          ${editMode ? `
+          <div class="edit">
+            <div><label class="f" for="edit-verdict">Verdict</label>
+              <select id="edit-verdict" class="input mono">
+                ${["REQUEST_CHANGES","COMMENT","APPROVE"].map(v => `<option value="${v}" ${d.verdict === v ? "selected" : ""}>${v}</option>`).join("")}
+              </select></div>
+            <div><label class="f" for="edit-summary">Summary</label>
+              <textarea id="edit-summary" rows="3" class="input">${esc(d.summary)}</textarea></div>
+            <div><button type="button" class="btn primary" onclick="applyDecision('edit-save')">Resume with edits</button></div>
+          </div>` : ""}
+        </div>`;
+    } else {
+      T.textContent = "Saved"; A.textContent = "review_store.py";
+      const res = humanDecision === "reject" ? `rejected:${sc.id}` : humanDecision === "edit" ? `saved_edited_to_sqlite:${sc.id}` : `saved_to_sqlite:${sc.id}`;
+      B.innerHTML = `
+        <div class="item">
+          <div class="row"><span class="tag ${humanDecision === "reject" ? "high" : "pass"}">${humanDecision}</span><span class="loc">verdict: ${d.verdict}</span></div>
+          <p style="margin:10px 0">${esc(d.summary)}</p>
+          <pre class="code" style="margin-bottom:12px">thread_id:        "${sc.id}"
+human_decision:   "${humanDecision}"
+published_result: "${res}"
+table:            published_reviews (SQLite)</pre>
+          <button type="button" class="btn ghost" onclick="jumpToStep(3)">← Try another decision</button>
+        </div>`;
+    }
+  }
+
+  function renderAll() { renderGraph(); renderLeft(); renderRight(); }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const isDark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = isDark ? "light" : "dark";
+    syncThemeIcon();
+  }
+  function syncThemeIcon() {
+    const root = document.documentElement;
+    const isDark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    $("theme-icon").innerHTML = isDark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+      : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.key === "ArrowRight") stepBy(1);
+    else if (e.key === "ArrowLeft") stepBy(-1);
+    else if (e.key === "r" || e.key === "R") resetSim();
+  });
+
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  syncThemeIcon();
+  renderAll();
+</script>
 </body>
 </html>
