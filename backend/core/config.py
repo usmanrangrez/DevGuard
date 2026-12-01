@@ -21,6 +21,14 @@ GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 RETRIEVAL_STRATEGY = os.getenv("RETRIEVAL_STRATEGY", "similarity")  # similarity | threshold | mmr
 RETRIEVAL_MIN_SCORE = float(os.getenv("RETRIEVAL_MIN_SCORE", "0.55"))
 
+CORS_ORIGINS: list[str] = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+
 def ensure_data_dirs() -> None:
     POLICIES_DIR.mkdir(parents=True, exist_ok=True)
     INDEXES_DIR.mkdir(parents=True, exist_ok=True)
