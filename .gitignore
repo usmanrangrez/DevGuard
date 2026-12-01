@@ -11,3 +11,9 @@ wheels/
 
 .env
 data/
+
+# Claude Code / Impeccable (local tooling)
+.claude/settings.local.json
+.claude/skills/
+.claude/agents/
+.impeccable/
