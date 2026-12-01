@@ -16,7 +16,11 @@
     },
     {
       "key": "pr_url",
-      "value": "https://github.com/usmanrangrez/ParkandCharge/pull/45"
+      "value": "https://github.com/usmanrangrez/DevGuard/pull/1"
+    },
+    {
+      "key": "clean_pr_url",
+      "value": "https://github.com/usmanrangrez/DevGuard/pull/2"
     },
     {
       "key": "thread_id",
