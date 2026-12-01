@@ -4,7 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DevGuard</title>
+    <meta name="description" content="DevGuard audits GitHub pull requests for security issues and engineering-policy violations, then waits for your decision before anything is published." />
+    <title>DevGuard: PR security and policy review</title>
+    <script>
+      // Apply the saved theme before first paint so there is no flash. Light is the default.
+      try {
+        if (localStorage.getItem("devguard-theme") === "dark") document.documentElement.classList.add("dark")
+      } catch (_) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

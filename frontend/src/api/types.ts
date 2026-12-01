@@ -60,3 +60,29 @@ export interface HealthResponse {
   llm_model: string
   embedding_model: string
 }
+
+//SSE events 
+
+export type NodeName =
+  | "fetch_pr_diff"
+  | "security_audit"
+  | "policy_rag_audit"
+  | "synthesize_review"
+  | "publish_review"
+
+export interface ProgressData {
+  node: NodeName
+  status: "started" | "done" | "awaiting_human"
+  chars?: number
+  count?: number 
+  input_findings?: number 
+  verdict?: Verdict
+  decision?: HumanAction 
+}
+
+export type ReviewStreamEvent =
+  | { type: "started"; thread_id: string }
+  | { type: "progress"; data: ProgressData }
+  | { type: "token"; content: string }
+  | { type: "awaiting_human"; thread_id: string; draft: ReviewDraft | null }
+  | { type: "error"; detail: string }
