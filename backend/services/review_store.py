@@ -119,3 +119,5 @@ def get_review(thread_id: str) -> ReviewRecord | None:
     if row is None:
         return None
     return _row_to_record(row)
+
+
