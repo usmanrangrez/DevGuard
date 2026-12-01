@@ -1,0 +1,481 @@
+{
+  "info": {
+    "_postman_id": "d3f91a04-712c-44e8-b910-devguard2026",
+    "name": "DevGuard API — Full Test Suite",
+    "description": "Complete Postman test suite for DevGuard (Stateful AI PR Security & Engineering Policy Review Workbench). Includes happy-path flows, SSE thread_id auto-capture, HITL Approve/Edit/Reject, and negative validation tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "policy_id",
+      "value": "eng-v1"
+    },
+    {
+      "key": "pr_url",
+      "value": "https://github.com/usmanrangrez/ParkandCharge/pull/45"
+    },
+    {
+      "key": "thread_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. System Health",
+      "item": [
+        {
+          "name": "01 - Health Check (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Backend reports status ok', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Policy PDF RAG Upload",
+      "item": [
+        {
+          "name": "02a - Upload Engineering Policy PDF (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Chunks were indexed', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.chunks_indexed).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "policy_id",
+                  "value": "{{policy_id}}",
+                  "description": "Safe slug ID for JSON vector index (letters, digits, -, _)",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "description": "Select data/policies/eng_policy.pdf (or any .pdf policy file)",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/policies/upload",
+              "host": ["{{base_url}}"],
+              "path": ["api", "policies", "upload"]
+            }
+          }
+        },
+        {
+          "name": "02b - [Negative] Reject Path Traversal policy_id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Path traversal blocked with 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "policy_id",
+                  "value": "../../etc/passwd",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/policies/upload",
+              "host": ["{{base_url}}"],
+              "path": ["api", "policies", "upload"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Start Review (Live SSE Stream)",
+      "item": [
+        {
+          "name": "03a - Start PR Review SSE Stream (Auto-Captures thread_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SSE stream returned 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const rawText = pm.response.text();",
+                  "const lines = rawText.split('\\n');",
+                  "let capturedId = null;",
+                  "for (const line of lines) {",
+                  "    if (line.startsWith('data: ')) {",
+                  "        try {",
+                  "            const ev = JSON.parse(line.slice(6));",
+                  "            if (ev.thread_id) {",
+                  "                capturedId = ev.thread_id;",
+                  "            }",
+                  "        } catch (e) {}",
+                  "    }",
+                  "}",
+                  "",
+                  "if (capturedId) {",
+                  "    pm.environment.set('thread_id', capturedId);",
+                  "    pm.collectionVariables.set('thread_id', capturedId);",
+                  "    console.log('Saved thread_id:', capturedId);",
+                  "}",
+                  "",
+                  "pm.test('Captured thread_id from SSE stream', function () {",
+                  "    pm.expect(capturedId).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pr_url\": \"{{pr_url}}\",\n  \"policy_id\": \"{{policy_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/start",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "start"]
+            }
+          }
+        },
+        {
+          "name": "03b - [Negative] Block Invalid / Non-GitHub URL (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Spoofed host blocked with 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pr_url\": \"https://github.com@evil.com/owner/repo/pull/1\",\n  \"policy_id\": \"{{policy_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/start",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "start"]
+            }
+          }
+        },
+        {
+          "name": "03c - [Negative] Unknown policy_id Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing policy returns 404 before opening stream', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pr_url\": \"{{pr_url}}\",\n  \"policy_id\": \"does-not-exist\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/start",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "start"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. HITL Decision Gate (Resume)",
+      "item": [
+        {
+          "name": "04a - Resume: Approve Draft (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Approved cleanly with 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().human_decision).to.eql('approve');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/{{thread_id}}/resume",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "{{thread_id}}", "resume"]
+            }
+          }
+        },
+        {
+          "name": "04b - Resume: Edit Draft Verdict & Summary (200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"edit\",\n  \"edited_draft\": {\n    \"verdict\": \"COMMENT\",\n    \"summary\": \"Reviewed manually by lead engineer: downgraded to non-blocking comment.\",\n    \"findings\": []\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/{{thread_id}}/resume",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "{{thread_id}}", "resume"]
+            }
+          }
+        },
+        {
+          "name": "04c - Resume: Reject Draft (200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reject\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/{{thread_id}}/resume",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "{{thread_id}}", "resume"]
+            }
+          }
+        },
+        {
+          "name": "04d - [Negative] Double Resume Blocked (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Second resume on completed thread returns 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/{{thread_id}}/resume",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "{{thread_id}}", "resume"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Audit History (SQLite)",
+      "item": [
+        {
+          "name": "05 - List All Published Reviews (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 JSON array', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews"]
+            }
+          }
+        },
+        {
+          "name": "06a - Get Review by thread_id (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Fetches saved review record', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/{{thread_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "{{thread_id}}"]
+            }
+          }
+        },
+        {
+          "name": "06b - [Negative] Unknown thread_id Returns 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing review returns 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/ghost-thread-999",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", "ghost-thread-999"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
