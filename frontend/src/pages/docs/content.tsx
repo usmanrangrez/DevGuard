@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { CodeBlock } from "@/components/copy-button"
+import { SAMPLE_POLICIES } from "@/lib/policies"
 import { C, Callout, Endpoint, H2, OL, P, Table, UL } from "@/pages/docs/prose"
 
 export interface DocPage {
@@ -236,19 +237,18 @@ export const DOC_PAGES: DocPage[] = [
         />
         <H2 id="samples">Sample policies</H2>
         <P>
-          The repository ships six example policies in <C>samples/policies/</C>. Each rule has a stable ID and a
+          The repository ships seven example policies: the original handbook and six more in <C>samples/policies/</C>. Each rule has a stable ID and a
           severity, so findings can point at a specific rule and page.
         </P>
         <Table
-          head={["Policy ID", "Covers"]}
-          rows={[
-            [<C>web-security</C>, "Access control, injection, authentication, configuration and SSRF"],
-            [<C>data-protection</C>, "Personal data classification, encryption, logging, retention and deletion"],
-            [<C>api-standards</C>, "Resource naming, versioning, errors, pagination, idempotency and contracts"],
-            [<C>supply-chain</C>, "New dependencies, lock files, CI/CD integrity and vulnerability fix windows"],
-            [<C>observability</C>, "Structured logging, what never to log, metrics, alerts and audit trails"],
-            [<C>code-quality</C>, "Tests, error handling, pull request review and reversible migrations"],
-          ]}
+          head={["Policy ID", "Covers", "PDF"]}
+          rows={SAMPLE_POLICIES.map((policy) => [
+            <C>{policy.id}</C>,
+            policy.covers,
+            <a className="text-primary hover:underline" href={policy.pdf} target="_blank" rel="noreferrer">
+              Open
+            </a>,
+          ])}
         />
         <P>Generate the PDFs, then index all six at once. Indexing needs <C>GOOGLE_API_KEY</C> in <C>.env</C>.</P>
         <div className="mt-4">

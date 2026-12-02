@@ -7,6 +7,7 @@ import { HealthStatus } from "@/components/health-status"
 import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PolicyUpload } from "@/components/policy-upload"
+import { SamplePolicyList } from "@/components/sample-policy-list"
 import { ReviewDetailSheet } from "@/components/review-detail-sheet"
 import { ReviewHistory } from "@/components/review-history"
 import { ReviewRunner, type ActivePolicy } from "@/components/review-runner"
@@ -76,7 +77,7 @@ export function WorkbenchPage() {
       <ReviewDetailSheet threadId={openThreadId} onClose={() => setOpenThreadId(null)} />
 
       <Dialog open={policyDialogOpen} onOpenChange={setPolicyDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Upload a policy</DialogTitle>
             <DialogDescription>
@@ -85,6 +86,18 @@ export function WorkbenchPage() {
             </DialogDescription>
           </DialogHeader>
           <PolicyUpload onUploaded={handlePolicyIndexed} />
+          <div className="grid gap-2 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold">Or use a sample policy</h3>
+            <p className="text-xs text-muted-foreground">
+              Open any PDF to read the rules. Samples must be indexed on the server before a review can use them.
+            </p>
+            <SamplePolicyList
+              onUse={(id) => {
+                setPolicy({ id })
+                setPolicyDialogOpen(false)
+              }}
+            />
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -83,7 +83,7 @@ function ReviewDetail({ threadId }: { threadId: string }) {
             rel="noreferrer"
             className="ml-auto inline-flex items-center gap-1 text-sm text-primary hover:underline"
           >
-            Open on GitHub
+            View pull request on GitHub
             <HugeiconsIcon icon={LinkSquare02Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
           </a>
         </div>

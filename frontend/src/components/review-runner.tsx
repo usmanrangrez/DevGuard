@@ -10,7 +10,7 @@ import type {
   ReviewStreamEvent,
 } from "@/api/types"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { ArrowUpRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 import { DecisionGate } from "@/components/decision-gate"
 import { BranchGraph } from "@/components/branch-graph"
 import { EventLog, type LogEntry } from "@/components/event-log"
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { plural, verdictLabel } from "@/lib/format"
+import { findSamplePolicy, SAMPLE_POLICIES } from "@/lib/policies"
 
 // ---------- State ----------
 type Phase = "idle" | "running" | "awaiting_human" | "resolved" | "failed"
@@ -246,17 +247,6 @@ export interface ActivePolicy {
   chunks?: number
 }
 
-/** Policy IDs that ship with the repo (samples/). They must be indexed before use. */
-const KNOWN_POLICIES = [
-  "eng-v1",
-  "web-security",
-  "data-protection",
-  "api-standards",
-  "supply-chain",
-  "observability",
-  "code-quality",
-]
-
 interface ReviewRunnerProps {
   policy: ActivePolicy
   /** Opens the policy upload dialog. */
@@ -351,12 +341,24 @@ export function ReviewRunner({ policy, onChangePolicy, onSelectPolicy, onReviewR
                 disabled={locked}
                 className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {(KNOWN_POLICIES.includes(policy.id) ? KNOWN_POLICIES : [policy.id, ...KNOWN_POLICIES]).map((id) => (
-                  <option key={id} value={id}>
-                    {id}
+                {!findSamplePolicy(policy.id) && <option value={policy.id}>{policy.id}</option>}
+                {SAMPLE_POLICIES.map((sample) => (
+                  <option key={sample.id} value={sample.id}>
+                    {sample.id}
                   </option>
                 ))}
               </select>
+              {findSamplePolicy(policy.id) && (
+                <a
+                  href={findSamplePolicy(policy.id)!.pdf}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                >
+                  View PDF
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} strokeWidth={2} aria-hidden="true" />
+                </a>
+              )}
               {policy.chunks !== undefined && (
                 <span className="text-sm text-muted-foreground">
                   {plural(policy.chunks, "chunk")} from {policy.filename}

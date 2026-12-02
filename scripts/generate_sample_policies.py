@@ -7,6 +7,7 @@ auditor can match them against pull requests and cite the page.
 Run: uv run python scripts/generate_sample_policies.py
 """
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,8 @@ from fpdf import FPDF
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_ROOT / "samples" / "policies"
+# The workbench serves copies so visitors can open them in the browser.
+PUBLIC_DIR = PROJECT_ROOT / "frontend" / "public" / "policies"
 
 
 @dataclass(frozen=True)
@@ -592,8 +595,10 @@ def build_policy_pdf(policy: Policy, output_dir: Path = OUTPUT_DIR) -> Path:
 
 
 if __name__ == "__main__":
+    PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
     for policy in POLICIES:
         path = build_policy_pdf(policy)
+        shutil.copyfile(path, PUBLIC_DIR / path.name)
         print(
             f"{policy.policy_id:16} {len(policy.pages)} pages  {path.relative_to(PROJECT_ROOT)}"
         )
