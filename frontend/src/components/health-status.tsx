@@ -7,22 +7,41 @@ type HealthState =
   | { kind: "online"; data: HealthResponse }
   | { kind: "offline"; message: string }
 
-/** Backend reachability, checked once on load. */
+/** Backend reachability: checked on load, every minute while visible, and when the tab regains focus. */
 export function HealthStatus() {
   const [health, setHealth] = useState<HealthState>({ kind: "loading" })
 
   useEffect(() => {
-    const controller = new AbortController()
+    let controller = new AbortController()
 
-    getHealth(controller.signal)
-      .then((data) => setHealth({ kind: "online", data }))
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return
-        const message = err instanceof Error ? err.message : "Unknown error"
-        setHealth({ kind: "offline", message })
-      })
+    function check() {
+      controller.abort()
+      controller = new AbortController()
+      const { signal } = controller
+      getHealth(signal)
+        .then((data) => setHealth({ kind: "online", data }))
+        .catch((err: unknown) => {
+          if (signal.aborted) return
+          const message = err instanceof Error ? err.message : "Unknown error"
+          setHealth({ kind: "offline", message })
+        })
+    }
 
-    return () => controller.abort()
+    // Check now, then every minute while the tab is visible, and again when the visitor returns.
+    check()
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") check()
+    }, 60_000)
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+      controller.abort()
+    }
   }, [])
 
   return (
