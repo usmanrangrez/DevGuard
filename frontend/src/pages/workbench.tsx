@@ -67,6 +67,7 @@ export function WorkbenchPage() {
             key={runnerKey}
             policy={policy}
             onChangePolicy={openPolicyDialog}
+            onSelectPolicy={(id) => setPolicy({ id })}
             onReviewResolved={refreshHistory}
           />
         </div>

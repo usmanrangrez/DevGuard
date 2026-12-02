@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react"
-import { BookOpen01Icon, File01Icon, UndoIcon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { BookOpen01Icon, Delete02Icon, File01Icon, PencilEdit02Icon, UndoIcon } from "@hugeicons/core-free-icons"
 import type { Finding } from "@/api/types"
 import { SeverityBadge } from "@/components/review-badges"
 import { Badge } from "@/components/ui/badge"
@@ -10,13 +10,15 @@ interface FindingItemProps {
   /** Edit mode only: whether this finding is excluded from the published draft. */
   removed?: boolean
   onToggleRemoved?: () => void
+  /** Edit mode only: opens the inline editor for this finding. */
+  onEdit?: () => void
 }
 
 /**
  * One finding, anchored to its file like a GitHub review comment.
  * The suggested fix renders as a "+" hunk.
  */
-export function FindingItem({ finding, removed = false, onToggleRemoved }: FindingItemProps) {
+export function FindingItem({ finding, removed = false, onToggleRemoved, onEdit }: FindingItemProps) {
   const fixLines = finding.suggested_fix.trim().split("\n")
 
   return (
@@ -32,6 +34,12 @@ export function FindingItem({ finding, removed = false, onToggleRemoved }: Findi
         <span className="ml-auto flex items-center gap-1.5">
           <SeverityBadge severity={finding.severity} />
           <Badge tone="outline">{finding.source === "security" ? "Security" : "Policy"}</Badge>
+          {onEdit && !removed && (
+            <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
+              <HugeiconsIcon icon={PencilEdit02Icon} size={14} strokeWidth={1.8} data-icon="inline-start" />
+              Edit
+            </Button>
+          )}
           {onToggleRemoved && (
             <Button
               type="button"

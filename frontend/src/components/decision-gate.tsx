@@ -7,7 +7,8 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
 import { ApiError, resumeReview } from "@/api/client"
-import type { HumanAction, ResumeReviewRequest, ResumeReviewResponse, ReviewDraft, Verdict } from "@/api/types"
+import type { Finding, HumanAction, ResumeReviewRequest, ResumeReviewResponse, ReviewDraft, Verdict } from "@/api/types"
+import { FindingEditor } from "@/components/finding-editor"
 import { FindingItem } from "@/components/finding-item"
 import { DecisionBadge } from "@/components/review-badges"
 import { Button } from "@/components/ui/button"
@@ -33,6 +34,12 @@ interface DecisionGateProps {
 
 const VERDICTS: Verdict[] = ["REQUEST_CHANGES", "COMMENT", "APPROVE"]
 
+/** Same rule the backend's draft step uses (backend/agent/nodes.py). */
+function expectedVerdict(findings: Finding[]): Verdict {
+  if (findings.some((finding) => finding.severity === "HIGH")) return "REQUEST_CHANGES"
+  return findings.length > 0 ? "COMMENT" : "APPROVE"
+}
+
 function severityBreakdown(draft: ReviewDraft): string {
   const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 }
   for (const finding of draft.findings) counts[finding.severity] += 1
@@ -54,6 +61,8 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
   const [verdict, setVerdict] = useState<Verdict>(draft.verdict)
   const [summary, setSummary] = useState(draft.summary)
   const [removed, setRemoved] = useState<boolean[]>(() => draft.findings.map(() => false))
+  const [findings, setFindings] = useState<Finding[]>(draft.findings)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [submission, setSubmission] = useState<Submission>({ kind: "idle" })
 
   // Move keyboard and screen-reader focus to the gate when it appears.
@@ -69,6 +78,10 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
     let body: ResumeReviewRequest = { action }
     if (action === "edit") {
       const trimmed = summary.trim()
+      if (editingIndex !== null) {
+        setSubmission({ kind: "error", message: "Save or cancel the finding you're editing first." })
+        return
+      }
       if (!trimmed) {
         setSubmission({ kind: "error", message: "Write a summary before publishing the edited draft." })
         return
@@ -78,7 +91,7 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
         edited_draft: {
           verdict,
           summary: trimmed,
-          findings: draft.findings.filter((_, index) => !removed[index]),
+          findings: findings.filter((_, index) => !removed[index]),
         },
       }
     }
@@ -106,10 +119,16 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
     setVerdict(draft.verdict)
     setSummary(draft.summary)
     setRemoved(draft.findings.map(() => false))
+    setFindings(draft.findings)
+    setEditingIndex(null)
     if (submission.kind === "error") setSubmission({ kind: "idle" })
   }
 
   const keptCount = removed.filter((isRemoved) => !isRemoved).length
+  const keptFindings = findings.filter((_, index) => !removed[index])
+  const recommended = expectedVerdict(keptFindings)
+  const verdictMismatch = editing && verdict !== recommended
+  const listFindings = editing ? findings : shownDraft.findings
   const shownVerdict = editing ? verdict : shownDraft.verdict
   const verdictColor =
     shownVerdict === "APPROVE"
@@ -155,6 +174,21 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
                   </option>
                 ))}
               </select>
+              {verdictMismatch && (
+                <div className="grid gap-2 rounded-md border border-sev-medium/40 bg-sev-medium-bg px-3 py-2 text-xs leading-relaxed">
+                  <p>
+                    {verdict === "APPROVE" && keptFindings.some((f) => f.severity === "HIGH")
+                      ? "You're approving with high-severity findings still in the draft."
+                      : "The findings you kept usually mean a different verdict."}{" "}
+                    DevGuard would choose <strong>{verdictLabel(recommended)}</strong>.
+                  </p>
+                  <div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setVerdict(recommended)}>
+                      Use {verdictLabel(recommended)}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor={summaryId}>Summary</Label>
@@ -168,7 +202,7 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
           </div>
         ) : (
           <div className="grid gap-2">
-            <p className="text-sm text-muted-foreground">Suggested verdict</p>
+            <p className="text-sm text-muted-foreground">{done ? "Published verdict" : "Suggested verdict"}</p>
             <p className={`text-2xl font-semibold tracking-tight ${verdictColor}`}>{verdictLabel(shownVerdict)}</p>
             <p className="max-w-[70ch] text-[0.9375rem] leading-relaxed">{shownDraft.summary}</p>
           </div>
@@ -210,17 +244,29 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
           )}
         </h3>
         <ul className="grid gap-3">
-          {shownDraft.findings.map((finding, index) => (
-            <li key={`${finding.file_path}-${finding.title}-${index}`}>
-              <FindingItem
-                finding={finding}
-                removed={editing ? removed[index] : false}
-                onToggleRemoved={
-                  editing
-                    ? () => setRemoved((prev) => prev.map((value, i) => (i === index ? !value : value)))
-                    : undefined
-                }
-              />
+          {listFindings.map((finding, index) => (
+            <li key={`${finding.file_path}-${index}`}>
+              {editing && editingIndex === index ? (
+                <FindingEditor
+                  finding={finding}
+                  onCancel={() => setEditingIndex(null)}
+                  onSave={(updated) => {
+                    setFindings((prev) => prev.map((item, i) => (i === index ? updated : item)))
+                    setEditingIndex(null)
+                  }}
+                />
+              ) : (
+                <FindingItem
+                  finding={finding}
+                  removed={editing ? removed[index] : false}
+                  onEdit={editing && editingIndex === null ? () => setEditingIndex(index) : undefined}
+                  onToggleRemoved={
+                    editing && editingIndex === null
+                      ? () => setRemoved((prev) => prev.map((value, i) => (i === index ? !value : value)))
+                      : undefined
+                  }
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -241,7 +287,7 @@ export function DecisionGate({ threadId, prUrl, draft, onResolved, onStartOver }
               </Button>
               <Button type="button" size="lg" onClick={() => submit("edit")} disabled={busy}>
                 <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2} data-icon="inline-start" />
-                {busy ? "Publishing…" : "Publish edited draft"}
+                {busy ? "Publishing…" : verdictMismatch ? "Publish anyway" : "Publish edited draft"}
               </Button>
             </>
           ) : confirmReject ? (

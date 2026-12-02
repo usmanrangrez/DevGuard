@@ -10,7 +10,7 @@ import type {
   ReviewStreamEvent,
 } from "@/api/types"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { File01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { Tick02Icon } from "@hugeicons/core-free-icons"
 import { DecisionGate } from "@/components/decision-gate"
 import { BranchGraph } from "@/components/branch-graph"
 import { EventLog, type LogEntry } from "@/components/event-log"
@@ -238,15 +238,28 @@ export interface ActivePolicy {
   chunks?: number
 }
 
+/** Policy IDs that ship with the repo (samples/). They must be indexed before use. */
+const KNOWN_POLICIES = [
+  "eng-v1",
+  "web-security",
+  "data-protection",
+  "api-standards",
+  "supply-chain",
+  "observability",
+  "code-quality",
+]
+
 interface ReviewRunnerProps {
   policy: ActivePolicy
   /** Opens the policy upload dialog. */
   onChangePolicy: () => void
+  /** Switches to an already-indexed policy by ID. */
+  onSelectPolicy: (policyId: string) => void
   /** Called after a decision is saved, so the history can refresh. */
   onReviewResolved: () => void
 }
 
-export function ReviewRunner({ policy, onChangePolicy, onReviewResolved }: ReviewRunnerProps) {
+export function ReviewRunner({ policy, onChangePolicy, onSelectPolicy, onReviewResolved }: ReviewRunnerProps) {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [prUrl, setPrUrl] = useState("")
   const abortRef = useRef<AbortController | null>(null)
@@ -321,19 +334,30 @@ export function ReviewRunner({ policy, onChangePolicy, onReviewResolved }: Revie
       <form onSubmit={handleSubmit} className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
           <div className="grid min-w-0 gap-1.5">
-            <span className="text-sm font-medium">Policy</span>
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <HugeiconsIcon icon={File01Icon} size={16} strokeWidth={1.8} className="text-muted-foreground" aria-hidden="true" />
-              <span className="font-mono">{policy.id}</span>
+            <Label htmlFor="policy_select">Policy</Label>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <select
+                id="policy_select"
+                value={policy.id}
+                onChange={(event) => onSelectPolicy(event.target.value)}
+                disabled={locked}
+                className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 font-mono text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {(KNOWN_POLICIES.includes(policy.id) ? KNOWN_POLICIES : [policy.id, ...KNOWN_POLICIES]).map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </select>
               {policy.chunks !== undefined && (
-                <span className="text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {plural(policy.chunks, "chunk")} from {policy.filename}
                 </span>
               )}
-            </span>
+            </div>
           </div>
           <Button type="button" variant="outline" onClick={onChangePolicy} disabled={locked}>
-            Upload a different policy
+            Upload a policy
           </Button>
         </div>
 

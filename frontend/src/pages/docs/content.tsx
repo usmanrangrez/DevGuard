@@ -30,6 +30,9 @@ data: {"type": "token", "content": "{\\"verdict\\": \\"REQ"}
 
 data: {"type": "awaiting_human", "thread_id": "rev-7c41e09a2b", "draft": {"verdict": "REQUEST_CHANGES", "summary": "...", "findings": [...]}}`
 
+const SAMPLE_POLICY_COMMANDS = `uv run python scripts/generate_sample_policies.py
+uv run python -m scripts.index_sample_policies`
+
 const RESUME_EXAMPLE = `curl -X POST http://127.0.0.1:8000/api/reviews/rev-7c41e09a2b/resume \\
   -H "Content-Type: application/json" \\
   -d '{"action": "approve"}'`
@@ -120,7 +123,7 @@ export const DOC_PAGES: DocPage[] = [
         <H2 id="first-review">Your first review</H2>
         <OL>
           <li>
-            Open the workbench and choose <strong>Upload a different policy</strong>. Use the policy ID <C>eng-v1</C>{" "}
+            Open the workbench and choose <strong>Upload a policy</strong>. Use the policy ID <C>eng-v1</C>{" "}
             and the PDF at <C>samples/devguard_engineering_policy.pdf</C>.
           </li>
           <li>
@@ -202,6 +205,7 @@ export const DOC_PAGES: DocPage[] = [
       { id: "upload", title: "Uploading a policy" },
       { id: "indexing", title: "How indexing works" },
       { id: "retrieval", title: "Retrieval strategies" },
+      { id: "samples", title: "Sample policies" },
     ],
     body: (
       <>
@@ -230,6 +234,30 @@ export const DOC_PAGES: DocPage[] = [
             [<C>mmr</C>, "Maximal marginal relevance: close chunks that aren't near-duplicates of each other."],
           ]}
         />
+        <H2 id="samples">Sample policies</H2>
+        <P>
+          The repository ships six example policies in <C>samples/policies/</C>. Each rule has a stable ID and a
+          severity, so findings can point at a specific rule and page.
+        </P>
+        <Table
+          head={["Policy ID", "Covers"]}
+          rows={[
+            [<C>web-security</C>, "Access control, injection, authentication, configuration and SSRF"],
+            [<C>data-protection</C>, "Personal data classification, encryption, logging, retention and deletion"],
+            [<C>api-standards</C>, "Resource naming, versioning, errors, pagination, idempotency and contracts"],
+            [<C>supply-chain</C>, "New dependencies, lock files, CI/CD integrity and vulnerability fix windows"],
+            [<C>observability</C>, "Structured logging, what never to log, metrics, alerts and audit trails"],
+            [<C>code-quality</C>, "Tests, error handling, pull request review and reversible migrations"],
+          ]}
+        />
+        <P>Generate the PDFs, then index all six at once. Indexing needs <C>GOOGLE_API_KEY</C> in <C>.env</C>.</P>
+        <div className="mt-4">
+          <CodeBlock code={SAMPLE_POLICY_COMMANDS} />
+        </div>
+        <P>
+          Once they're indexed, pick any of them from the <strong>Policy</strong> menu in the workbench. Choosing a
+          policy that hasn't been indexed yet shows a "Policy index not found" error when you start the review.
+        </P>
       </>
     ),
   },
