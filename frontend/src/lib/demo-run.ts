@@ -19,23 +19,51 @@ export interface DemoState {
 
 type Frame = {
   delay: number
-  step?: [NodeName, StepStatus, string?]
+  steps?: [NodeName, StepStatus, string?][]
   outcome?: GraphOutcome
-  log: Omit<LogEntry, "at">
+  log: Omit<LogEntry, "at">[]
 }
 
 const FRAMES: Frame[] = [
-  { delay: 400, log: { kind: "started", text: "thread rev-7c41e09a2b" } },
-  { delay: 500, step: ["fetch_pr_diff", "running"], log: { kind: "progress", text: "fetch_pr_diff started" } },
-  { delay: 900, step: ["fetch_pr_diff", "done", "18,342 characters"], log: { kind: "progress", text: "fetch_pr_diff done chars=18342" } },
-  { delay: 350, step: ["security_audit", "running"], log: { kind: "progress", text: "security_audit started" } },
-  { delay: 120, step: ["policy_rag_audit", "running"], log: { kind: "progress", text: "policy_rag_audit started" } },
-  { delay: 1300, step: ["policy_rag_audit", "done", "2 findings"], log: { kind: "progress", text: "policy_rag_audit done count=2" } },
-  { delay: 600, step: ["security_audit", "done", "1 finding"], log: { kind: "progress", text: "security_audit done count=1" } },
-  { delay: 350, step: ["synthesize_review", "running", "Merging 3 findings"], log: { kind: "progress", text: "synthesize_review started input_findings=3" } },
-  { delay: 1100, step: ["synthesize_review", "done", "Request changes"], log: { kind: "progress", text: "synthesize_review done verdict=REQUEST_CHANGES" } },
-  { delay: 350, step: ["publish_review", "waiting", "Waiting for you"], log: { kind: "awaiting_human", text: "draft ready, verdict REQUEST_CHANGES" } },
-  { delay: 1800, step: ["publish_review", "done", "Approved"], outcome: "published", log: { kind: "decision", text: "approve, saved_to_sqlite:rev-7c41e09a2b" } },
+  { delay: 400, log: [{ kind: "started", text: "thread rev-7c41e09a2b" }] },
+  { delay: 500, steps: [["fetch_pr_diff", "running"]], log: [{ kind: "progress", text: "fetch_pr_diff started" }] },
+  {
+    // Fan-out: both audits start in the same step, so both branches draw together.
+    delay: 900,
+    steps: [
+      ["fetch_pr_diff", "done", "18,342 characters"],
+      ["security_audit", "running"],
+      ["policy_rag_audit", "running"],
+    ],
+    log: [
+      { kind: "progress", text: "fetch_pr_diff done chars=18342" },
+      { kind: "progress", text: "security_audit started" },
+      { kind: "progress", text: "policy_rag_audit started" },
+    ],
+  },
+  { delay: 1300, steps: [["policy_rag_audit", "done", "2 findings"]], log: [{ kind: "progress", text: "policy_rag_audit done count=2" }] },
+  { delay: 600, steps: [["security_audit", "done", "1 finding"]], log: [{ kind: "progress", text: "security_audit done count=1" }] },
+  {
+    delay: 350,
+    steps: [["synthesize_review", "running", "Merging 3 findings"]],
+    log: [{ kind: "progress", text: "synthesize_review started input_findings=3" }],
+  },
+  {
+    delay: 1100,
+    steps: [["synthesize_review", "done", "Request changes"]],
+    log: [{ kind: "progress", text: "synthesize_review done verdict=REQUEST_CHANGES" }],
+  },
+  {
+    delay: 350,
+    steps: [["publish_review", "waiting", "Waiting for you"]],
+    log: [{ kind: "awaiting_human", text: "draft ready, verdict REQUEST_CHANGES" }],
+  },
+  {
+    delay: 1800,
+    steps: [["publish_review", "done", "Approved"]],
+    outcome: "published",
+    log: [{ kind: "decision", text: "approve, saved_to_sqlite:rev-7c41e09a2b" }],
+  },
 ]
 
 const EMPTY_STEPS: Record<NodeName, StepStatus> = {
@@ -47,11 +75,10 @@ const EMPTY_STEPS: Record<NodeName, StepStatus> = {
 }
 
 function applyFrame(state: DemoState, frame: Frame, at: number): DemoState {
-  const next: DemoState = { ...state, log: [...state.log, { ...frame.log, at }] }
-  if (frame.step) {
-    const [node, status, note] = frame.step
-    next.steps = { ...state.steps, [node]: status }
-    if (note) next.notes = { ...state.notes, [node]: note }
+  const next: DemoState = { ...state, log: [...state.log, ...frame.log.map((entry) => ({ ...entry, at }))] }
+  for (const [node, status, note] of frame.steps ?? []) {
+    next.steps = { ...next.steps, [node]: status }
+    if (note) next.notes = { ...next.notes, [node]: note }
   }
   if (frame.outcome !== undefined) next.outcome = frame.outcome
   return next

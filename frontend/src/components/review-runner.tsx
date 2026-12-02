@@ -115,9 +115,17 @@ function applyEvent(state: RunState, event: ReviewStreamEvent): RunState {
       const stepStatus: StepStatus =
         status === "done" ? "done" : status === "awaiting_human" ? "waiting" : "running"
       const note = describeProgress(event.data)
+      const steps = { ...state.steps, [node]: stepStatus }
+      // The graph fans out the moment the diff is fetched: both audits are scheduled in the
+      // same step and run in parallel, so draw both branches together instead of waiting for
+      // each "started" event to arrive.
+      if (node === "fetch_pr_diff" && status === "done") {
+        if (steps.security_audit === "pending") steps.security_audit = "running"
+        if (steps.policy_rag_audit === "pending") steps.policy_rag_audit = "running"
+      }
       return {
         ...state,
-        steps: { ...state.steps, [node]: stepStatus },
+        steps,
         notes: note ? { ...state.notes, [node]: note } : state.notes,
       }
     }

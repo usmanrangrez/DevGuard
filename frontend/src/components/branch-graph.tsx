@@ -65,7 +65,7 @@ export function BranchGraph({ steps, notes = {}, outcome = null, className = "" 
         drawn.current.add(segment.id)
         animate(createDrawable(element), {
           draw: ["0 0", "0 1"],
-          duration: reduce ? 0 : 650,
+          duration: reduce ? 0 : 450,
           ease: "inOutQuad",
         })
       } else if (!shouldDraw && isDrawn) {
